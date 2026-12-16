@@ -8,11 +8,11 @@
 .rt-legend small{font-size:11px}
 .ramp{height:8px;border-radius:4px;margin:8px 0 2px;background:linear-gradient(90deg,#006776,#00a99d,#f6f1e2,#e8762f,#a61e2d)}
 .sw{display:inline-block;width:22px;height:0;border-top:4px solid;flex:none;border-radius:2px}
-.sw.pop{border-color:#2f55d4}.sw.sug{border-top-style:dashed;border-color:#14232a}
+.sw.pop{border-color:#7b3fe4;box-shadow:0 0 0 1.5px #fff}.sw.sug{border-top-style:dashed;border-color:#ffc83d;box-shadow:0 0 0 1.5px #2a1457}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
-.dot.hot{background:#c0262d}.dot.cool{background:#0aa5c2}
-.rt-pin{width:24px;height:24px;padding:0;border-radius:50%;border:2px solid #c0262d;background:#c0262d;color:#fff;font:700 11px/20px "IBM Plex Sans Thai",system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3)}
-.rt-pin.on{background:#fff;color:#c0262d}
+.dot.hot{background:#ffc83d;border-color:#2a1457}.dot.cool{background:#fff;border:3px solid #7b3fe4}
+.rt-pin{width:24px;height:24px;padding:0;border-radius:50%;border:2px solid #2a1457;background:#ffc83d;color:#2a1457;font:700 11px/20px "IBM Plex Sans Thai",system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.rt-pin.on{background:#fff;border-color:#7b3fe4;color:#4b1fa8}
 .rt-pin[hidden]{display:none}
 .rt-side{background:#fff;overflow:auto;border-left:1px solid var(--cm-line)}
 .rt-hero{padding:22px 22px 14px}

@@ -382,6 +382,7 @@ function roadNear(pt){
 }
 window.roadNear=roadNear
 map.on('click',async e=>{
+ if(map.getLayer('ride-pop')&&map.queryRenderedFeatures(e.point,{layers:['ride-pop','ride-sug','ride-cool']}).length)return // cycling route popup instead (assets/rides.js)
  if(isLive())return LIVE.tap(e)
  await gridReady
  const s=around(e.lngLat.lat,e.lngLat.lng)

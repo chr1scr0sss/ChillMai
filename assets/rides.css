@@ -1,0 +1,29 @@
+/* Cycling routes card on the main map (assets/rides.js). Route colours: purple = ridden already, yellow = go measure, white edges. */
+#rides{position:absolute;z-index:850;top:74px;left:18px;width:310px;max-height:calc(100% - 320px);overflow:auto;padding:12px 14px;font-size:13.5px;line-height:1.45;
+ border-radius:var(--cm-radius,14px);background:var(--glass-strong,rgba(255,255,255,.94));border:1px solid var(--glass-edge,rgba(255,255,255,.7));box-shadow:var(--glass-shadow,0 6px 24px rgba(4,52,62,.16));
+ -webkit-backdrop-filter:var(--glass-blur,blur(10px));backdrop-filter:var(--glass-blur,blur(10px))}
+#rides:not([hidden]){animation:cm-in .25s ease}
+.ride-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.ride-head b{display:flex;align-items:center;gap:6px;font-size:15px;color:#4b1fa8}
+.ride-head b svg{width:18px;height:18px}
+.ride-sum{margin:6px 0 2px;font-size:12.5px;color:var(--cm-ink-soft,#4a656c)}
+#rides h4{margin:10px 0 2px;font-size:12px;font-weight:700;letter-spacing:.2px;color:var(--cm-ink-soft,#4a656c)}
+.ride-row{display:flex!important;align-items:flex-start;gap:7px;margin:5px 0;cursor:pointer}
+.ride-row input{margin:3px 0 0;accent-color:#7b3fe4;width:15px;height:15px;flex:none}
+.ride-row span{flex:1;min-width:0}
+.ride-row small{display:block;font-size:11.5px;color:var(--cm-ink-soft,#4a656c)}
+.ride-sw{flex:none;width:22px;height:0;margin-top:9px;border-radius:3px}
+.ride-sw.pop{border-top:5px solid #7b3fe4;box-shadow:0 0 0 1.5px #fff}
+.ride-sw.sug{border-top:5px dashed #ffc83d;box-shadow:0 0 0 1.5px #2a1457}
+.ride-dot{flex:none;width:14px;height:14px;margin-top:3px;border-radius:50%}
+.ride-dot.hot{background:#ffc83d;border:2px solid #2a1457}
+.ride-dot.cool{background:#fff;border:3px solid #7b3fe4}
+.ride-more{display:inline-flex;margin-top:10px;font-size:13px;font-weight:600;color:#6a32d6}
+.ride-pin{display:grid!important;place-items:center;width:24px;height:24px;padding:0!important;border-radius:50%!important;border:2px solid #2a1457;background:#ffc83d!important;color:#2a1457;
+ font:700 11px/1 "IBM Plex Sans Thai",system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 5px rgba(0,0,0,.35)}
+.ride-pin.on{background:#fff!important;border-color:#7b3fe4;color:#4b1fa8}
+#bike.on{background:#5b2bb5!important;color:#fff}
+html.dark .ride-head b{color:#cdb5ff}
+html.dark .ride-more{color:#c4a8ff}
+html.dark .ride-row input{accent-color:#b48cff}
+@media(max-width:900px){#rides{top:62px;left:10px;width:min(320px,calc(100% - 20px));max-height:calc(100% - 150px);font-size:13px}}

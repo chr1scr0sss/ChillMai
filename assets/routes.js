@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id)
 const B={w:98.9365,s:18.749603448275863,e:99.02470168067227,n:18.8155}
 const CORNERS=[[B.w,B.n],[B.e,B.n],[B.e,B.s],[B.w,B.s]]
 const abs=u=>new URL(u,location.href).href
-const POP='#2f55d4',SUG='#14232a',HOT='#c0262d',COOL='#0aa5c2'
+const POP='#7b3fe4',SUG='#ffc83d',INK='#2a1457',COOL='#ffffff' // purple = ridden already, yellow = go measure, white edges (same as assets/rides.js)
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 const sgn=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)
 const isDark=()=>document.documentElement.classList.contains('dark')
@@ -34,10 +34,10 @@ function addLayers(fc){
  map.addLayer({id:'pop-case',type:'line',source:'rt',filter:['==',['get','kind'],'popular'],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#fff','line-width':lw(5,12),'line-opacity':.9}})
  map.addLayer({id:'pop',type:'line',source:'rt',filter:['==',['get','kind'],'popular'],layout:{'line-join':'round','line-cap':'round'},
   paint:{'line-color':POP,'line-width':['interpolate',['linear'],['zoom'],12,['case',['boolean',['feature-state','sel'],false],5,3],17,['case',['boolean',['feature-state','sel'],false],11,7]],'line-opacity':['case',['boolean',['feature-state','dim'],false],.25,.9]}})
- map.addLayer({id:'sug-case',type:'line',source:'rt',filter:['==',['get','kind'],'suggested'],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#fff','line-width':lw(6,13)}})
+ map.addLayer({id:'sug-case',type:'line',source:'rt',filter:['==',['get','kind'],'suggested'],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':INK,'line-width':lw(6,13),'line-opacity':.85}})
  map.addLayer({id:'sug',type:'line',source:'rt',filter:['==',['get','kind'],'suggested'],layout:{'line-join':'round','line-cap':'round'},
   paint:{'line-color':SUG,'line-width':['interpolate',['linear'],['zoom'],12,['case',['boolean',['feature-state','sel'],false],5,3],17,['case',['boolean',['feature-state','sel'],false],11,7]],'line-dasharray':[2,1.2],'line-opacity':['case',['boolean',['feature-state','dim'],false],.25,1]}})
- map.addLayer({id:'cool',type:'circle',source:'rt',filter:['==',['get','kind'],'coolref'],paint:{'circle-radius':lw(6,11),'circle-color':COOL,'circle-stroke-color':'#fff','circle-stroke-width':2.5}})
+ map.addLayer({id:'cool',type:'circle',source:'rt',filter:['==',['get','kind'],'coolref'],paint:{'circle-radius':lw(6,11),'circle-color':COOL,'circle-stroke-color':POP,'circle-stroke-width':3}})
  // numbered hotspot pins as HTML markers (the style has no font glyphs for map text)
  HOTM=fc.features.filter(f=>f.properties.kind==='hotspot').map(f=>{const p=f.properties,el=document.createElement('button')
   el.type='button';el.className='rt-pin'+(p.on_popular?' on':'');el.textContent=p.rank;el.title='จุดร้อนอันดับ '+p.rank+' · '+p.road
@@ -51,7 +51,7 @@ function addLayers(fc){
  theme();document.addEventListener('cm:theme',theme)
 }
 function theme(){if(!map.getLayer('bg'))return;map.setPaintProperty('bg','background-color',isDark()?'#0e1d22':'#e4ebe8');map.setPaintProperty('road','line-color',isDark()?'#8fa4aa':'#ffffff')
- for(const l of ['pop-case','sug-case'])map.setPaintProperty(l,'line-color',isDark()?'#0e1d22':'#fff');map.setPaintProperty('sug','line-color',isDark()?'#f4e9d6':SUG)}
+ map.setPaintProperty('pop-case','line-color',isDark()?'#0e1d22':'#fff');map.setPaintProperty('pop','line-color',isDark()?'#b48cff':POP)}
 function popupHTML(p){
  if(p.kind==='hotspot')return '<b>จุดร้อนอันดับ '+p.rank+'</b><br>'+esc(p.road)+' · ใกล้'+esc(p.near)+'<br>ร้อนกว่าค่ากลางเมือง เฉลี่ย '+sgn(p.mean)+'°C (สูงสุด '+sgn(p.max)+')<br><small>'+(p.on_popular?'มีเส้นทางยอดนิยมผ่าน':'ยังไม่มีเส้นทางยอดนิยมผ่าน')+'</small>'
  if(p.kind==='coolref')return '<b>จุดเย็นสำหรับเทียบ</b><br>'+esc(p.near)+' · '+esc(p.road)+'<br>'+sgn(p.mean)+'°C จากค่ากลางเมือง'
