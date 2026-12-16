@@ -78,11 +78,23 @@ function soft(url){
  return feathered.get(url)
 }
 // preload every year's ground image so the fade starts without waiting for the network
-const preloaded=new Set()
-function preload(m,years){for(const j of years){const u=groundUrl(m,j);if(!preloaded.has(u)){preloaded.add(u);soft(abs(u))}}}
+// One at a time, in idle moments: the image the user just asked for is fetched straight away by ground.go and never waits
+// behind ten background downloads (loading all 11 years at once is what made the first switch of a layer feel slow).
+const preloaded=new Set(),queue=[]
+const whenIdle=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:1500}):f=>setTimeout(f,200)
+let pumping=false
+function pump(){if(pumping||!queue.length)return;pumping=true
+ whenIdle(()=>soft(abs(queue.shift())).then(()=>{pumping=false;pump()}))}
+function preload(m,years){for(const j of years){const u=groundUrl(m,j);if(!preloaded.has(u)){preloaded.add(u);queue.push(u)}};pump()}
 const ALL=[0,1,2,3,4,5,6,7,8,9,10]
 preload(0,ALL)
 let base=.82,bldTok=0,shownYear=0,shownMode=0,ground=null
+// While a new ground image is on its way, a light bar runs under the layer buttons (only if it takes longer than a blink)
+let loadT=0
+function loading(on){clearTimeout(loadT);const el=document.querySelector('.modes')
+ if(!el)return
+ if(on)loadT=setTimeout(()=>{el.classList.add('loading');el.setAttribute('aria-busy','true')},120)
+ else{el.classList.remove('loading');el.removeAttribute('aria-busy')}}
 // Each image layer comes as a pair: the next image loads into the hidden one, then fades in on top.
 // Used for every change of ground data (year, heat / NDVI / NDBI).
 function fader(a,b,before,target){
@@ -90,11 +102,11 @@ function fader(a,b,before,target){
  return{get front(){return front},
   set(v){map.setPaintProperty(front,'raster-opacity',v)},
   now(url){const t=++tok;soft(abs(url)).then(u=>{if(t===tok)map.getSource(front).updateImage({url:u,coordinates:EXT})})},
-  go(url,then){const t=++tok;soft(abs(url)).then(u=>{if(t===tok)swap(u,then,t)})},
+  go(url,then){const t=++tok;loading(true);soft(abs(url)).then(u=>{if(t===tok)swap(u,then,t)})},
  }
  function swap(url,then,t){
    const back=front===a?b:a;let done=false
-   const show=()=>{if(done||t!==tok)return;done=true
+   const show=()=>{if(done||t!==tok)return;done=true;loading(false)
     then&&then();map.moveLayer(back,before);map.setPaintProperty(back,'raster-opacity',target())
     const old=front;front=back;setTimeout(()=>{if(front!==old)map.setPaintProperty(old,'raster-opacity',0)},reduce?0:FADE)}
    const onData=e=>{if(e.sourceId===back&&e.isSourceLoaded){map.off('sourcedata',onData);show()}}
@@ -385,6 +397,14 @@ function set3d(on,move=true){
 $('b3d').onclick=()=>set3d(!is3d)
 $('list').before(Object.assign(document.createElement('small'),{id:'key'}))
 const modeBtns=[...document.querySelectorAll('.modes button')]
+// a pill slides behind the active layer button instead of the highlight jumping
+;(()=>{const box=document.querySelector('.modes'),thumb=Object.assign(document.createElement('i'),{className:'modes-thumb'})
+ thumb.setAttribute('aria-hidden','true');box.prepend(thumb);box.classList.add('has-thumb')
+ const place=()=>{const b=modeBtns.find(x=>x.classList.contains('on'));if(!b||!b.offsetWidth){thumb.style.opacity=0;return}
+  thumb.style.opacity=1;thumb.style.transform='translateX('+b.offsetLeft+'px)';thumb.style.width=b.offsetWidth+'px'}
+ const mo=new MutationObserver(place);modeBtns.forEach(b=>mo.observe(b,{attributes:true,attributeFilter:['class']}))
+ addEventListener('resize',place);document.fonts&&document.fonts.ready.then(place);place()
+ requestAnimationFrame(()=>box.classList.add('thumb-ready'))})()
 const setHash=h=>{if(location.hash!==h)history.replaceState(null,'',location.pathname+location.search+h)}
 modeBtns.forEach(b=>b.onclick=()=>{
  if(b.dataset.m==='live'){if(!isLive()&&window.LIVE){stop();modeBtns.forEach(el=>el.classList.toggle('on',el===b));setHash('#live');LIVE.enter()}return}
