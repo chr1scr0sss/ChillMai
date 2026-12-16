@@ -33,9 +33,32 @@ const bcolor=(j,m=mode)=>m?(document.documentElement.classList.contains('dark')?
 const BOP=f=>['interpolate',['linear'],['zoom'],11,.75*f,14,f]
 const FADE=900,ease=x=>x<.5?2*x*x:1-(-2*x+2)**2/2
 const groundUrl=(m,j)=>m?'assets/maps/index'+m+'-'+j+'.png':'assets/maps/adj10-'+j+'.png'
+// Soft edge: every image drawn over the study box (heat, NDVI/NDBI, satellite base, live heat) fades to transparent over the
+// last ~900 m inside the box, so the colours melt into the map instead of ending in a hard rectangle. The dashed outline
+// still marks the true edge of the study area. cmFeather(canvas) multiplies a canvas's alpha by the mask (used by live.js).
+const FEATHER_M=900
+const featherMask=(()=>{const W=400,H=Math.round(W*(B.n-B.s)/((B.e-B.w)*Math.cos((B.n+B.s)/360*Math.PI)))
+ const kmX=(B.e-B.w)*111.32*Math.cos((B.n+B.s)/360*Math.PI),kmY=(B.n-B.s)*110.57
+ const fx=FEATHER_M/1000/kmX,fy=FEATHER_M/1000/kmY,ss=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+ const c=Object.assign(document.createElement('canvas'),{width:W,height:H}),g=c.getContext('2d'),im=g.createImageData(W,H)
+ for(let y=0;y<H;y++){const v=(y+.5)/H,ay=ss(Math.min(v,1-v)/fy)
+  for(let x=0;x<W;x++){const u=(x+.5)/W,o=(y*W+x)*4;im.data[o]=im.data[o+1]=im.data[o+2]=255;im.data[o+3]=Math.round(255*ss(Math.min(u,1-u)/fx)*ay)}}
+ g.putImageData(im,0,0);return c})()
+function cmFeather(cv){const g=cv.getContext('2d');g.save();g.globalCompositeOperation='destination-in';g.imageSmoothingEnabled=true
+ g.drawImage(featherMask,0,0,cv.width,cv.height);g.restore();return cv}
+const feathered=new Map()
+// url -> promise of a blob: URL of the same image with soft edges (cached; data: URLs from live.js are already feathered)
+function soft(url){
+ if(/^data:/.test(url))return Promise.resolve(url)
+ if(!feathered.has(url))feathered.set(url,new Promise(res=>{const im=new Image();im.crossOrigin='anonymous'
+  im.onload=()=>{try{const c=Object.assign(document.createElement('canvas'),{width:im.naturalWidth,height:im.naturalHeight})
+   c.getContext('2d').drawImage(im,0,0);cmFeather(c);c.toBlob(b=>res(b?URL.createObjectURL(b):url),'image/png')}catch(e){res(url)}}
+  im.onerror=()=>res(url);im.src=url}))
+ return feathered.get(url)
+}
 // preload every year's ground image so the fade starts without waiting for the network
 const preloaded=new Set()
-function preload(m,years){for(const j of years){const u=groundUrl(m,j);if(!preloaded.has(u)){preloaded.add(u);Object.assign(new Image(),{src:u})}}}
+function preload(m,years){for(const j of years){const u=groundUrl(m,j);if(!preloaded.has(u)){preloaded.add(u);soft(abs(u))}}}
 const ALL=[0,1,2,3,4,5,6,7,8,9,10]
 preload(0,ALL)
 let base=.82,bldTok=0,shownYear=0,shownMode=0,ground=null
@@ -45,16 +68,18 @@ function fader(a,b,before,target){
  let front=a,tok=0
  return{get front(){return front},
   set(v){map.setPaintProperty(front,'raster-opacity',v)},
-  now(url){++tok;map.getSource(front).updateImage({url:abs(url),coordinates:CORNERS})},
-  go(url,then){
-   const back=front===a?b:a,t=++tok;let done=false
+  now(url){const t=++tok;soft(abs(url)).then(u=>{if(t===tok)map.getSource(front).updateImage({url:u,coordinates:CORNERS})})},
+  go(url,then){const t=++tok;soft(abs(url)).then(u=>{if(t===tok)swap(u,then,t)})},
+ }
+ function swap(url,then,t){
+   const back=front===a?b:a;let done=false
    const show=()=>{if(done||t!==tok)return;done=true
     then&&then();map.moveLayer(back,before);map.setPaintProperty(back,'raster-opacity',target())
     const old=front;front=back;setTimeout(()=>{if(front!==old)map.setPaintProperty(old,'raster-opacity',0)},reduce?0:FADE)}
    const onData=e=>{if(e.sourceId===back&&e.isSourceLoaded){map.off('sourcedata',onData);show()}}
    map.on('sourcedata',onData);map.setPaintProperty(back,'raster-opacity',0)
-   map.getSource(back).updateImage({url:abs(url),coordinates:CORNERS})
-   setTimeout(()=>{map.off('sourcedata',onData);show()},2500)}} // fallback if the load event is missed
+   map.getSource(back).updateImage({url,coordinates:CORNERS})
+   setTimeout(()=>{map.off('sourcedata',onData);show()},2500)} // fallback if the load event is missed
 }
 // ---- roads and water: vector tiles from OpenStreetMap (data/heat3d/roads, built by scripts/roads.py) ----
 // layer r = roads, c = class 0 motorway/trunk 1 primary 2 secondary 3 tertiary 4 residential/unclassified 5 service 6 path 7 rail,
@@ -91,7 +116,9 @@ document.addEventListener('cm:theme',themeMap)
 const empty={type:'FeatureCollection',features:[]}
 map.on('load',()=>{
  map.addSource('base',{type:'image',url:abs('data/wide-cache/landsat-2025-truecolor.jpg'),coordinates:CORNERS})
- for(const id of ['g1','g2'])map.addSource(id,{type:'image',url:abs(groundUrl(0,0)),coordinates:CORNERS})
+ soft(abs('data/wide-cache/landsat-2025-truecolor.jpg')).then(u=>map.getSource('base').updateImage({url:u,coordinates:CORNERS}))
+ const blank=(()=>{const c=document.createElement('canvas');c.width=c.height=1;return c.toDataURL()})() // filled with the soft-edged image by change()
+ for(const id of ['g1','g2'])map.addSource(id,{type:'image',url:blank,coordinates:CORNERS})
  const dem={type:'raster-dem',tiles:[abs('data/heat3d/terrain/')+'{z}/{x}/{y}.png'],tileSize:256,minzoom:10,maxzoom:13,encoding:'mapbox',bounds:[B.w-.03,B.s-.025,B.e+.03,B.n+.025]}
  map.addSource('dem',dem);map.addSource('shade',dem)
  map.addSource('roads',{type:'vector',tiles:[abs('data/heat3d/roads/')+'{z}/{x}/{y}.pbf'],minzoom:11,maxzoom:15,bounds:[98.9245,18.7396,99.0397,18.8255]})
@@ -230,7 +257,7 @@ function fit(animate=true){
  animate?camera(o):map.jumpTo(o)
 }
 function detail(p,move=true){
- selected=p;show('detail')
+ selected=p;show('detail');document.dispatchEvent(new Event('cm:open-panel'))
  if(move)camera({center:ll(p),zoom:16,pitch:is3d?58:0})
  map.getSource('focus')?.setData(circle(ll(p)))
  focusPins.push(marker(p,true))

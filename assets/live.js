@@ -167,7 +167,7 @@ function draw(force){
 let firstGround=true
 function paintGround(c){
  const s=estimate(c);if(!s)return
- const url=cv.toDataURL()
+ const url=cmFeather(cv).toDataURL() // soft edges like the other ground images (explore.js)
  if(firstGround){firstGround=false;ground.go(url)}else ground.now(url)
 }
 let bldKey=''
