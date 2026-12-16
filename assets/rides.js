@@ -70,19 +70,33 @@ function apply(){
   pins.push(new maplibregl.Marker({element:el}).setLngLat(f.geometry.coordinates).addTo(map))}
  if(!on)pop.remove()
 }
+const AREA_NAME={old:'คูเมือง',cmu:'บริเวณ มช.',ck:'ย่านช้างคลาน'}
+const OPEN={old:true,cmu:true,ck:true,pts:false} // which dropdown sections are open; kept while the card redraws
 function card(){
  const el=$('rides');if(!DATA){el.innerHTML='<small>กำลังโหลดเส้นทาง…</small>';return}
- const P=DATA.features.map(f=>f.properties).filter(p=>p.id&&inArea(p))
+ const F=DATA.features.map(f=>f.properties)
+ const keys=area()?[area()]:['old','cmu','ck']
  const row=p=>'<label class="ride-row"><input type="checkbox" data-id="'+p.id+'"'+(shown.has(p.id)?' checked':'')+'><i class="ride-sw '+(p.kind==='popular'?'pop':'sug')+'"></i><span>'+esc(p.name.replace('เส้นทางเก็บข้อมูล: ',''))+'<small>'+p.km+' กม. · เฉลี่ย '+sgn(p.mean)+'°C · ผ่านจุดร้อน '+p.hotspots_hit.length+' จุด</small></span></label>'
- const grp=(k,t)=>{const r=P.filter(p=>p.kind===k);return r.length?'<h4>'+t+'</h4>'+r.map(row).join(''):''}
- const hot=DATA.features.filter(f=>f.properties.kind==='hotspot'&&inArea(f.properties)),hit=hot.filter(f=>f.properties.on_popular).length
+ const sec=(k,title,body)=>'<details class="ride-sec" data-k="'+k+'"'+(OPEN[k]?' open':'')+'><summary>'+title+'</summary><div>'+body+'</div></details>'
+ const grp=k=>{const P=F.filter(p=>p.id&&p.areas[0]===k),pp=P.filter(p=>p.kind==='popular'),ss=P.filter(p=>p.kind==='suggested')
+  return sec(k,'<span>'+AREA_NAME[k]+'</span><small>'+P.length+' เส้น</small>',
+   (pp.length?'<h4>ที่คนปั่นอยู่แล้ว</h4>'+pp.map(row).join(''):'')+(ss.length?'<h4>ที่ดาวเทียมแนะนำให้ไปวัด</h4>'+ss.map(row).join(''):''))}
+ const hot=F.filter(p=>p.kind==='hotspot'&&inArea(p)).sort((a,b)=>a.rank-b.rank),cool=F.filter(p=>p.kind==='coolref'&&inArea(p))
+ const hit=hot.filter(p=>p.on_popular).length
+ const pt=(p,i)=>'<button type="button" class="ride-pt" data-i="'+i+'">'+(p.kind==='hotspot'?'<i class="ride-num'+(p.on_popular?' on':'')+'">'+p.rank+'</i>':'<i class="ride-dot cool"></i>')+'<span>'+esc(p.kind==='hotspot'?p.road:p.near)+'<small>'+esc(p.kind==='hotspot'?'ใกล้'+p.near:p.road)+' · '+sgn(p.mean)+'°C</small></span></button>'
+ const pts=[...hot,...cool]
  el.innerHTML='<div class="ride-head"><b><i data-lucide="bike"></i>เส้นทางปั่น</b><small>'+esc($('area').selectedOptions[0].text)+'</small></div>'+
   '<p class="ride-sum">จุดร้อน '+hot.length+' จุดในพื้นที่นี้ มีเส้นทางที่คนปั่นอยู่แล้วผ่าน '+hit+' จุด</p>'+
-  grp('popular','ที่คนปั่นอยู่แล้ว')+grp('suggested','ที่ดาวเทียมแนะนำให้ไปวัด')+
-  '<h4>จุดบนแผนที่</h4><label class="ride-row"><input type="checkbox" id="ride-hot"'+(showHot?' checked':'')+'><i class="ride-dot hot"></i><span>จุดร้อน (อันดับจาก 20 จุดร้อนสุด)</span></label>'+
-  '<label class="ride-row"><input type="checkbox" id="ride-coolc"'+(showCool?' checked':'')+'><i class="ride-dot cool"></i><span>จุดเย็นสำหรับเทียบ</span></label>'+
+  keys.map(grp).join('')+
+  sec('pts','<span>จุดร้อน / จุดเย็น</span><small>'+hot.length+' / '+cool.length+' จุด</small>',
+   '<label class="ride-row"><input type="checkbox" id="ride-hot"'+(showHot?' checked':'')+'><i class="ride-dot hot"></i><span>แสดงจุดร้อน <small>เลขคืออันดับจาก 20 จุดร้อนสุด · ขาว = มีเส้นทางยอดนิยมผ่านแล้ว</small></span></label>'+
+   '<label class="ride-row"><input type="checkbox" id="ride-coolc"'+(showCool?' checked':'')+'><i class="ride-dot cool"></i><span>แสดงจุดเย็นสำหรับเทียบ</span></label>'+
+   '<div class="ride-pts">'+pts.map(pt).join('')+'</div>')+
   '<a class="ride-more" href="routes.html">ดูรายละเอียดและที่มาของเส้นทาง</a>'
  el.querySelectorAll('input[data-id]').forEach(i=>i.onchange=()=>{i.checked?shown.add(i.dataset.id):shown.delete(i.dataset.id);apply()})
+ el.querySelectorAll('details').forEach(d=>d.ontoggle=()=>{OPEN[d.dataset.k]=d.open})
+ el.querySelectorAll('.ride-pt').forEach(b=>b.onclick=()=>{const p=pts[+b.dataset.i],f=DATA.features.find(f=>f.properties===p)
+  map.flyTo({center:f.geometry.coordinates,zoom:16.2});pop.setLngLat(f.geometry.coordinates).setHTML(popHTML(p)).addTo(map)})
  $('ride-hot').onchange=e=>{showHot=e.target.checked;apply()};$('ride-coolc').onchange=e=>{showCool=e.target.checked;apply()}
  window.lucide&&lucide.createIcons()
 }
