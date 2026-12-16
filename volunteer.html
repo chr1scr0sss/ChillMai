@@ -1,0 +1,85 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CHILLMAI · สมัครจิตอาสา</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="assets/pages.css"><link rel="stylesheet" href="assets/forms.css"><link rel="stylesheet" href="assets/dark.css"><link rel="stylesheet" href="assets/menu.css"><script>try{var t=localStorage.getItem("cm-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}</script><link rel="icon" href="assets/pin.png">
+<!-- Public page (no passcode): students sign up as CHILLMAI volunteers. Data goes to Supabase via register_volunteer() in supabase/schema.sql. -->
+<header class="site"><a href="index.html" aria-label="CHILLMAI หน้าแผนที่หลัก"><img class="brand" src="assets/chillmai.png" alt="CHILLMAI"></a><span>สมัครจิตอาสา</span></header><script src="assets/menu.js"></script><script src="assets/theme.js"></script>
+<main class="fm">
+<div class="hero"><span class="kicker">จิตอาสา CHILLMAI · เชียงใหม่</span>
+<h1>มาช่วยกันทำให้เมือง<strong>เย็นลง</strong></h1>
+<p class="lead">ปลูกต้นไม้ เพิ่มร่มเงา และเก็บข้อมูลความร้อนกับทีมเยาวชน ได้ชั่วโมงจิตอาสาที่นับให้อัตโนมัติ (ใช้ส่งโรงเรียนหรือ กยศ. ได้) และเกียรติบัตรทุกคน</p></div>
+
+<section class="card fm-card" id="events"><h2>กิจกรรมที่กำลังจะมา</h2><p><small>กำลังโหลด…</small></p></section>
+
+<section class="card fm-card" id="have"><h2>เคยสมัครแล้ว?</h2>
+<form id="lookup" class="fm-actions" style="margin-top:0"><input name="c" placeholder="รหัสจิตอาสา เช่น K7MP3QXA" autocomplete="off" style="max-width:260px;text-transform:uppercase" aria-label="รหัสจิตอาสา"><button class="fm-btn small">ดูชั่วโมงและเกียรติบัตร</button></form></section>
+
+<form id="reg" class="card fm-card" novalidate><h2>ใบสมัคร</h2>
+<div class="fm-grid">
+<label>ชื่อ <span class="req">*</span><input name="first_name" required autocomplete="given-name"></label>
+<label>นามสกุล <span class="req">*</span><input name="last_name" required autocomplete="family-name"></label>
+<label>ชื่อเล่น<input name="nickname"></label>
+<label>อายุ (ปี) <span class="req">*</span><input name="age" type="number" min="10" max="80" inputmode="numeric" required></label>
+<label class="full">โรงเรียน / สถาบัน <span class="req">*</span><input name="school" required placeholder="เช่น โรงเรียนยุพราชวิทยาลัย"></label>
+<label>ประเภทสถานศึกษา <span class="req">*</span><select name="school_type" required><option value="">เลือก</option><option>รัฐบาล</option><option>เอกชน</option><option>มหาวิทยาลัย/อาชีวะ</option><option>อื่น ๆ</option></select></label>
+<label>ระดับชั้น<input name="grade" placeholder="เช่น ม.5 / ปี 2"></label>
+<div class="full"><label style="margin-bottom:6px">ต้องเก็บชั่วโมงจิตอาสาให้ทุนหรือไม่ <span class="req">*</span></label>
+<div class="seg" role="radiogroup"><label><input type="radio" name="funding" value="กยศ." required>กู้ กยศ.</label><label><input type="radio" name="funding" value="นักเรียนทุน">นักเรียนทุน</label><label><input type="radio" name="funding" value="ไม่ได้รับทุน">ไม่ใช่ (รับเกียรติบัตร)</label></div></div>
+<label>เบอร์โทร <span class="req">*</span><input name="phone" type="tel" required autocomplete="tel" inputmode="tel"></label>
+<label>LINE ID<input name="line_id"></label>
+<label class="full">อีเมล<input name="email" type="email" autocomplete="email"></label>
+</div>
+<div id="guard" hidden><h2 style="margin-top:20px">ผู้ปกครอง <small>(ผู้สมัครอายุต่ำกว่า 18 ปี)</small></h2>
+<div class="fm-grid"><label>ชื่อ–นามสกุลผู้ปกครอง <span class="req">*</span><input name="guardian_name"></label><label>เบอร์โทรผู้ปกครอง <span class="req">*</span><input name="guardian_phone" type="tel" inputmode="tel"></label></div></div>
+<label class="full" style="margin-top:14px">อยากบอกอะไรทีมงาน<textarea name="note" placeholder="เช่น ถนัดถ่ายรูป มีจักรยาน แพ้อะไร"></textarea></label>
+<div class="fm-hp" aria-hidden="true"><label>เว็บไซต์<input name="website" tabindex="-1" autocomplete="off"></label></div>
+
+<details style="margin-top:16px"><summary>เราเก็บข้อมูลอะไร และใช้ทำอะไร (PDPA)</summary>
+<p style="margin-top:8px">โครงการ CHILLMAI เก็บชื่อ อายุ สถานศึกษา ประเภททุน และช่องทางติดต่อของคุณ (และของผู้ปกครองถ้าอายุต่ำกว่า 18 ปี) เพื่อ ติดต่อนัดหมายกิจกรรม นับชั่วโมงจิตอาสา และออกเกียรติบัตรหรือใบรับรองชั่วโมงเท่านั้น</p>
+<p>ข้อมูลเก็บในฐานข้อมูลที่เปิดให้เฉพาะทีมงานโครงการดู ไม่เผยแพร่และไม่ส่งต่อให้ผู้อื่น ยกเว้นส่งชั่วโมงจิตอาสาให้โรงเรียนหรือ กยศ. ตามที่คุณขอ บนเกียรติบัตรจะมีเพียงชื่อ สถานศึกษา และกิจกรรมที่ทำ</p>
+<p>เราจะเก็บข้อมูลไว้ไม่เกิน 1 ปีหลังจบโครงการ คุณขอดู แก้ไข หรือลบข้อมูลได้ตลอดเวลา โดยแจ้งทีมงาน CHILLMAI</p></details>
+<div style="display:grid;gap:10px;margin-top:14px">
+<label class="check"><input type="checkbox" name="consent">ฉันอ่านแล้ว และยินยอมให้โครงการ CHILLMAI เก็บและใช้ข้อมูลข้างต้นตามวัตถุประสงค์ที่บอกไว้</label>
+<label class="check" id="gcheck" hidden><input type="checkbox" name="guardian_consent">ผู้ปกครองรับทราบและยินยอมให้เข้าร่วมกิจกรรมและให้เก็บข้อมูลนี้</label></div>
+<div class="fm-actions"><button class="fm-btn" id="go">สมัครจิตอาสา</button></div>
+<div class="fm-err" id="err" role="alert"></div>
+</form>
+
+<section class="card fm-card" id="done" hidden></section>
+<p class="page-foot">ข้อมูลส่วนตัวเห็นได้เฉพาะทีมงาน · <a href="routes-submit.html">นักปั่น: ส่งเส้นทางที่ปั่นประจำ</a></p>
+</main>
+<script src="assets/sb-config.js"></script><script src="assets/qrcode.js"></script><script src="assets/sb.js"></script>
+<script>
+;(async()=>{
+const $=s=>document.querySelector(s),f=$('#reg'),esc=CMDB.esc,ev0=new URLSearchParams(location.search).get('e')
+$('#lookup').onsubmit=e=>{e.preventDefault();const c=e.target.c.value.trim().toUpperCase();if(c)location.href='certificate.html?c='+encodeURIComponent(c)}
+try{const c=localStorage.getItem('cm-vol-code');if(c)$('#lookup').c.value=c}catch(e){}
+if(!CMDB.ok){CMDB.notConfigured($('#events'));f.querySelector('#go').disabled=true;return}
+// under 18 → guardian fields
+f.age.oninput=()=>{const kid=f.age.value!==''&&+f.age.value<18;$('#guard').hidden=$('#gcheck').hidden=!kid}
+// events
+CMDB.rpc('list_open_events').then(ev=>{
+ $('#events').innerHTML='<h2>กิจกรรมที่กำลังจะมา</h2>'+(ev.length?'<ul class="fm-list">'+ev.map(e=>'<li><span><b>'+esc(e.title)+'</b><br><small>'+esc(e.kind)+(e.place?' · '+esc(e.place):'')+'</small></span><span style="text-align:right">'+CMDB.fmtDate(e.starts_at,{dateStyle:'medium'})+'<br><small>'+CMDB.fmtTime(e.starts_at)+'–'+CMDB.fmtTime(e.ends_at)+' · '+CMDB.hours(e.hours)+' ชม.</small></span></li>').join('')+'</ul><p style="margin-top:10px"><small>สมัครครั้งเดียว แล้วไปเช็กอินด้วย QR ที่หน้างานของทุกกิจกรรม</small></p>':'<p><small>ยังไม่มีกิจกรรมที่ประกาศ สมัครไว้ก่อนได้ ทีมงานจะติดต่อไป</small></p>')
+}).catch(e=>{$('#events').innerHTML='<h2>กิจกรรมที่กำลังจะมา</h2><p class="fm-err">'+esc(e.message)+'</p>'})
+
+f.onsubmit=async e=>{
+ e.preventDefault();const err=$('#err');err.textContent=''
+ const d=Object.fromEntries(new FormData(f));d.consent=f.consent.checked;d.guardian_consent=f.guardian_consent.checked
+ const kid=d.age!==''&&+d.age<18
+ const miss=[['first_name','ชื่อ'],['last_name','นามสกุล'],['age','อายุ'],['school','โรงเรียน'],['school_type','ประเภทสถานศึกษา'],['funding','เรื่องทุน'],['phone','เบอร์โทร']].filter(([k])=>!String(d[k]||'').trim())
+ if(kid)for(const k of [['guardian_name','ชื่อผู้ปกครอง'],['guardian_phone','เบอร์ผู้ปกครอง']])if(!String(d[k[0]]||'').trim())miss.push(k)
+ if(miss.length){err.textContent='กรุณากรอก: '+miss.map(m=>m[1]).join(', ');f[miss[0][0]]?.focus?.();return}
+ if(+d.age<10||+d.age>80){err.textContent='อายุต้องอยู่ระหว่าง 10–80 ปี';return}
+ if(!d.consent){err.textContent='กรุณาติ๊กยินยอมเรื่องการเก็บข้อมูลก่อน';return}
+ if(kid&&!d.guardian_consent){err.textContent='ผู้สมัครอายุต่ำกว่า 18 ปี ต้องให้ผู้ปกครองยินยอมก่อน';return}
+ if(!kid){delete d.guardian_name;delete d.guardian_phone;d.guardian_consent=false}
+ const b=$('#go');b.disabled=true;b.textContent='กำลังส่ง…'
+ try{
+  const r=await CMDB.rpc('register_volunteer',{p:d})
+  try{localStorage.setItem('cm-vol-code',r.code);localStorage.setItem('cm-vol-name',r.first_name)}catch(e){}
+  const url=CMDB.link('certificate.html?c='+r.code)
+  f.hidden=true;$('#have').hidden=true
+  const dn=$('#done');dn.hidden=false
+  dn.innerHTML='<h2>สมัครเรียบร้อย ขอบคุณ '+esc(r.first_name)+' 🌿</h2><div class="fm-pass"><div class="fm-qr">'+CMDB.qrSvg(url)+'</div><div><p>รหัสจิตอาสาของคุณ</p><div class="fm-code">'+esc(r.code)+'</div><p style="margin-top:10px">ใช้รหัสนี้ตอนเช็กอินทุกกิจกรรม <b>แคปหน้าจอนี้เก็บไว้</b> (เครื่องนี้จะจำรหัสให้ด้วย) สแกน QR นี้เพื่อดูชั่วโมงสะสมและพิมพ์เกียรติบัตร</p><div class="fm-actions">'+(ev0?'<a class="fm-btn small" href="checkin.html?e='+encodeURIComponent(ev0)+'">ไปเช็กอินกิจกรรมต่อ</a>':'')+'<a class="fm-btn small'+(ev0?' ghost':'')+'" href="'+esc(url)+'">ดูชั่วโมงของฉัน</a></div></div></div>'
+  dn.scrollIntoView({behavior:'smooth'})
+ }catch(x){err.textContent=x.message;b.disabled=false;b.textContent='สมัครจิตอาสา'}
+}
+})()
+</script></html>

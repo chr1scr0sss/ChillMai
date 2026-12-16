@@ -1,0 +1,41 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CHILLMAI · ชั่วโมงจิตอาสาและเกียรติบัตร</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="assets/pages.css"><link rel="stylesheet" href="assets/forms.css"><link rel="stylesheet" href="assets/dark.css"><link rel="stylesheet" href="assets/menu.css"><script>try{var t=localStorage.getItem("cm-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}</script><link rel="icon" href="assets/pin.png">
+<!-- Public page (no passcode): certificate.html?c=VOLUNTEERCODE. A volunteer's hours, a printable certificate (A4 landscape)
+     and an hours sheet for school / กยศ. (A4 portrait). The QR on both prints opens this page, so anyone can check they are real. -->
+<header class="site"><a href="index.html" aria-label="CHILLMAI หน้าแผนที่หลัก"><img class="brand" src="assets/chillmai.png" alt="CHILLMAI"></a><span>ชั่วโมงจิตอาสา</span></header><script src="assets/menu.js"></script><script src="assets/theme.js"></script>
+<main class="fm" style="max-width:1040px">
+<div class="hero no-print"><span class="kicker">ชั่วโมงจิตอาสา · เกียรติบัตร</span><h1 id="title">กำลังโหลด…</h1><p class="lead" id="sub"></p></div>
+<section class="card fm-card no-print" id="sum" hidden></section>
+<div id="prints"></div>
+</main>
+<script src="assets/sb-config.js"></script><script src="assets/qrcode.js"></script><script src="assets/sb.js"></script>
+<script>
+;(async()=>{
+const $=s=>document.querySelector(s),esc=CMDB.esc,code=(new URLSearchParams(location.search).get('c')||'').trim().toUpperCase()
+if(!CMDB.ok){$('#title').textContent='ยังไม่ได้เชื่อมฐานข้อมูล';CMDB.notConfigured($('#sub'));return}
+if(!code){$('#title').textContent='ใส่รหัสจิตอาสา';$('#sub').innerHTML='<form class="fm-actions" onsubmit="event.preventDefault();location.search=\'?c=\'+encodeURIComponent(this.c.value.trim().toUpperCase())"><input name="c" placeholder="รหัสจิตอาสา" style="max-width:240px;text-transform:uppercase"><button class="fm-btn small">ดู</button></form>';return}
+let r
+try{r=await CMDB.rpc('get_certificate',{volunteer_code:code})}catch(e){$('#title').textContent='โหลดไม่ได้';$('#sub').textContent=e.message;return}
+if(!r){$('#title').textContent='ไม่พบรหัสจิตอาสา '+code;$('#sub').innerHTML='ตรวจรหัสอีกครั้ง หรือ <a href="volunteer.html">สมัครจิตอาสา</a>';return}
+const url=CMDB.link('certificate.html?c='+r.code),S=(window.CM_SUPABASE||{}).signer||{}
+const ev=r.events,total=+r.total
+$('#title').innerHTML=esc(r.name)+' · <strong>'+CMDB.hours(total)+' ชั่วโมง</strong>'
+$('#sub').textContent=r.school+' · รหัส '+r.code+' · เข้าร่วม '+ev.length+' กิจกรรม'
+const sum=$('#sum');sum.hidden=false
+sum.innerHTML='<h2>กิจกรรมที่เข้าร่วม</h2>'+(ev.length?'<table><thead><tr><th>วันที่</th><th>กิจกรรม</th><th class="num">ชั่วโมง</th></tr></thead><tbody>'+ev.map(e=>'<tr><td>'+CMDB.fmtDate(e.date,{dateStyle:'medium'})+'</td><td>'+esc(e.title)+'<br><small>'+esc(e.kind)+(e.place?' · '+esc(e.place):'')+'</small></td><td class="num">'+CMDB.hours(e.hours)+'</td></tr>').join('')+'</tbody><tfoot><tr><th colspan="2">รวม</th><th class="num">'+CMDB.hours(total)+'</th></tr></tfoot></table>':'<p>ยังไม่มีชั่วโมง เช็กอินด้วย QR ที่หน้างานกิจกรรมแล้วชั่วโมงจะขึ้นที่นี่</p>')
+ +(ev.length?'<div class="fm-actions"><button class="fm-btn small" id="pc">พิมพ์ / บันทึกเกียรติบัตร (PDF)</button><button class="fm-btn small ghost" id="ps">พิมพ์ใบรับรองชั่วโมง (ส่งโรงเรียน / กยศ.)</button></div><p style="margin-top:8px"><small>ในหน้าต่างพิมพ์ เลือก "บันทึกเป็น PDF" ได้ · QR บนเอกสารเปิดหน้านี้ เพื่อให้ครูตรวจได้ว่าเป็นของจริง</small></p>':'')
+if(!ev.length)return
+const today=CMDB.fmtDate(new Date(),{dateStyle:'long'}),qr=CMDB.qrSvg(url)
+const first=CMDB.fmtDate(ev[0].date,{dateStyle:'long'}),last=CMDB.fmtDate(ev[ev.length-1].date,{dateStyle:'long'})
+const span=first===last?'เมื่อวันที่ '+first:'ระหว่างวันที่ '+first+' ถึง '+last
+const signer='<div class="sign"><i></i><b>'+(S.name?esc(S.name):'(..............................................)')+'</b>'+esc(S.role||'')+'</div>'
+$('#prints').innerHTML='<div class="cert"><img class="logo" src="assets/chillmai.png" alt="CHILLMAI"><div class="t">เกียรติบัตร</div><div class="s">โครงการสำรวจ วิเคราะห์และพัฒนาพื้นที่ต้นแบบเพื่อลดผลกระทบจากความร้อนในเมืองเชียงใหม่โดยเยาวชน (CHILLMAI)</div>'
+ +'<div class="s" style="margin-top:3%">มอบให้ไว้เพื่อแสดงว่า</div><div class="n">'+esc(r.name)+'</div><div class="d">'+esc(r.school)+'<br>ได้ร่วมเป็นจิตอาสาลดความร้อนในเมืองเชียงใหม่ '+ev.length+' กิจกรรม '+span+'</div><div><span class="h">รวม '+CMDB.hours(total)+' ชั่วโมง</span></div>'
+ +'<div class="foot"><div style="text-align:left">ให้ไว้ ณ วันที่ '+today+'<br><span class="ver">รหัส '+esc(r.code)+'</span></div>'+signer+'<div><div class="qr">'+qr+'</div><span class="ver">สแกนเพื่อตรวจสอบ</span></div></div></div>'
+ +'<div class="hours-sheet"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px"><div><img src="assets/chillmai.png" alt="CHILLMAI" style="height:46px"><h2 style="margin-top:8px">ใบรับรองชั่วโมงกิจกรรมจิตอาสา</h2><p>โครงการ CHILLMAI · ลดผลกระทบจากความร้อนในเมืองเชียงใหม่โดยเยาวชน</p></div><div style="width:92px;text-align:center"><div class="qr">'+qr+'</div><small>ตรวจสอบออนไลน์</small></div></div>'
+ +'<p style="margin-top:14px">ขอรับรองว่า <b>'+esc(r.name)+'</b> '+esc(r.school)+' (รหัสจิตอาสา '+esc(r.code)+') ได้เข้าร่วมกิจกรรมจิตอาสาของโครงการ ดังนี้</p>'
+ +'<table><thead><tr><th style="width:36px">#</th><th>วันที่</th><th>กิจกรรม</th><th>สถานที่</th><th class="num">ชั่วโมง</th></tr></thead><tbody>'+ev.map((e,i)=>'<tr><td>'+(i+1)+'</td><td>'+CMDB.fmtDate(e.date,{dateStyle:'medium'})+'</td><td>'+esc(e.title)+'</td><td>'+esc(e.place||'')+'</td><td class="num">'+CMDB.hours(e.hours)+'</td></tr>').join('')+'</tbody><tfoot><tr><th colspan="4">รวมทั้งสิ้น</th><th class="num">'+CMDB.hours(total)+'</th></tr></tfoot></table>'
+ +'<p style="margin-top:10px">ออกให้ ณ วันที่ '+today+'</p><div class="signs"><div><div style="height:42px"></div><b>'+(S.name?esc(S.name):'(..............................................)')+'</b>'+esc(S.role||'')+'</div><div><div style="height:42px"></div><b>(..............................................)</b>ครูที่ปรึกษา / ผู้รับรอง</div></div></div>'
+const pr=cls=>{document.body.classList.add(cls);print();document.body.classList.remove(cls)}
+$('#pc').onclick=()=>pr('print-cert');$('#ps').onclick=()=>pr('print-sheet')
+})()
+</script></html>

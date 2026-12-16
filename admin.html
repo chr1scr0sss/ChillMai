@@ -1,0 +1,142 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><script src="assets/gate.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>CHILLMAI · หลังบ้านทีมงาน</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="assets/maplibre-gl.css"><link rel="stylesheet" href="assets/pages.css"><link rel="stylesheet" href="assets/forms.css"><link rel="stylesheet" href="assets/dark.css"><link rel="stylesheet" href="assets/menu.css"><script>try{var t=localStorage.getItem("cm-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}</script><link rel="icon" href="assets/pin.png">
+<style>
+#qrsheet{display:none}
+@media print{body.print-qr main>*:not(#qrsheet){display:none!important}body.print-qr #qrsheet{display:flex!important}
+ #qrsheet{page:sheet;flex-direction:column;align-items:center;justify-content:center;gap:10mm;height:297mm;text-align:center;font-size:20pt;color:#0d3640}
+ #qrsheet .qr{width:120mm}#qrsheet .qr svg{width:100%;height:auto}#qrsheet h1{font-size:30pt;color:#044753}}
+.fm-wide .fm-card{overflow-x:auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpis .card{padding:14px 16px}.kpis span{display:block;font-size:13px;color:var(--cm-ink-soft)}.kpis b{font-size:28px;color:var(--cm-teal-deep);font-variant-numeric:tabular-nums}
+.rowbtns{display:flex;gap:6px;flex-wrap:wrap}
+.fm td input{max-width:80px;padding:4px 8px!important;font-size:14px!important}
+</style>
+<!-- Team-only page (passcode + Supabase sign-in, and the account must be in table cm_staff): events + check-in QR,
+     volunteers and hours (CSV), and approving riders' routes. -->
+<header class="site"><a href="index.html" aria-label="CHILLMAI หน้าแผนที่หลัก"><img class="brand" src="assets/chillmai.png" alt="CHILLMAI"></a><span>หลังบ้านทีมงาน</span></header><script src="assets/menu.js"></script><script src="assets/theme.js"></script>
+<main class="fm fm-wide">
+<div class="hero"><span class="kicker">ทีมงาน CHILLMAI</span><h1>หลังบ้าน</h1><p class="lead" id="who"></p></div>
+<form id="login" class="card fm-card" hidden style="max-width:420px"><h2>เข้าสู่ระบบทีมงาน</h2>
+<label>อีเมล<input name="email" type="email" autocomplete="username" required></label>
+<label style="margin-top:10px">รหัสผ่าน<input name="password" type="password" autocomplete="current-password" required></label>
+<div class="fm-actions"><button class="fm-btn">เข้าสู่ระบบ</button></div><div class="fm-err" id="lerr"></div>
+<p><small>บัญชีสร้างใน Supabase → Authentication → Users และต้องเพิ่มในตาราง cm_staff (ดู supabase/README.md)</small></p></form>
+<div id="app" hidden>
+<div class="fm-tabs" role="tablist"><button role="tab" data-t="sum" aria-selected="true">ภาพรวม</button><button role="tab" data-t="ev" aria-selected="false">กิจกรรม + QR เช็กอิน</button><button role="tab" data-t="vol" aria-selected="false">จิตอาสา</button><button role="tab" data-t="rt" aria-selected="false">เส้นทางจากนักปั่น</button></div>
+<section data-p="sum"></section>
+<section data-p="ev" hidden>
+<form id="evf" class="card fm-card"><h2>สร้างกิจกรรมใหม่</h2><div class="fm-grid">
+<label class="full">ชื่อกิจกรรม<input name="title" required placeholder="เช่น ปลูกต้นไม้ริมคูเมือง ครั้งที่ 1"></label>
+<label>ประเภท<select name="kind"><option>ปลูกต้นไม้</option><option>ติดตั้งร่มเงา</option><option>Heat Hunt เก็บข้อมูล</option><option>ดูแล/รดน้ำต้นไม้</option><option>อบรม</option><option>จิตอาสา</option></select></label>
+<label>สถานที่<input name="place"></label>
+<label>เริ่ม<input name="starts_at" type="datetime-local" required></label>
+<label>จบ<input name="ends_at" type="datetime-local" required></label>
+<label>ชั่วโมงที่ได้ต่อคน<input name="hours" type="number" step="0.5" min="0.5" max="24" required></label>
+<label>เช็กอินได้ก่อน/หลังเวลา (นาที)<input name="open_minutes" type="number" value="60" min="0" max="1440"></label>
+<label class="check full"><input type="checkbox" name="is_public" checked>แสดงในหน้าสมัครจิตอาสา</label></div>
+<div class="fm-actions"><button class="fm-btn small">สร้างกิจกรรม</button></div><div class="fm-err" id="everr"></div></form>
+<div class="card fm-card" id="evlist"></div></section>
+<section data-p="vol" hidden><div class="card fm-card" id="vollist"></div></section>
+<section data-p="rt" hidden><div class="card fm-card"><div class="fm-map" id="rmap"></div><div id="rtlist" style="margin-top:12px"></div></div></section>
+</div>
+<div id="qrsheet"></div>
+</main>
+<script src="assets/maplibre-gl.js"></script><script src="assets/sb-config.js"></script><script src="assets/qrcode.js"></script><script src="assets/sb.js"></script><script src="assets/route-tools.js"></script>
+<script>
+;(()=>{
+const $=s=>document.querySelector(s),esc=CMDB.esc,H=CMDB.hours
+if(!CMDB.ok){CMDB.notConfigured($('#who'));return}
+const iso=v=>v?v+':00+07:00':null
+const local=d=>{const x=new Date(new Date(d).getTime()+7*3600e3);return x.toISOString().slice(0,16)}
+function csv(rows,cols,name){
+ const q=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+ const txt='﻿'+[cols.map(c=>c[1]).join(','),...rows.map(r=>cols.map(c=>q(typeof c[0]==='function'?c[0](r):r[c[0]])).join(','))].join('\n')
+ const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob([txt],{type:'text/csv'})),download:name});a.click()
+}
+// ── sign in ──
+async function start(){
+ const u=CMDB.user()
+ if(!u){$('#login').hidden=false;$('#app').hidden=true;$('#who').textContent='';return}
+ $('#login').hidden=true;$('#app').hidden=false
+ $('#who').innerHTML='เข้าสู่ระบบเป็น '+esc(u.email)+' · <a href="#" id="out">ออกจากระบบ</a>'
+ $('#out').onclick=async e=>{e.preventDefault();await CMDB.signOut();start()}
+ load()
+}
+$('#login').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent=''
+ try{await CMDB.signIn(e.target.email.value,e.target.password.value);start()}catch(x){$('#lerr').textContent=x.message}}
+for(const b of document.querySelectorAll('[data-t]'))b.onclick=()=>{
+ for(const x of document.querySelectorAll('[data-t]'))x.setAttribute('aria-selected',String(x===b))
+ for(const p of document.querySelectorAll('[data-p]'))p.hidden=p.dataset.p!==b.dataset.t
+ if(b.dataset.t==='rt')setTimeout(()=>rmap&&rmap.resize(),50)}
+
+let EV=[],VOL=[],ATT=[],RT=[]
+async function load(){
+ try{[EV,VOL,ATT,RT]=await Promise.all([CMDB.get('cm_events','select=*&order=starts_at.desc'),CMDB.get('cm_volunteer_hours','select=*&order=created_at.desc'),
+  CMDB.get('cm_attendance','select=*'),CMDB.get('cm_routes','select=*&order=created_at.desc')])}
+ catch(x){$('[data-p=sum]').innerHTML='<div class="fm-note bad">'+esc(x.message)+'</div>';return}
+ drawSum();drawEv();drawVol();drawRt()
+}
+function drawSum(){
+ const tot=VOL.reduce((s,v)=>s+ +v.total_hours,0),by=k=>VOL.reduce((m,v)=>(m[v[k]]=(m[v[k]]||0)+1,m),{})
+ const f=by('funding'),st=by('school_type'),schools=Object.entries(by('school')).sort((a,b)=>b[1]-a[1])
+ $('[data-p=sum]').innerHTML='<div class="kpis"><div class="card"><span>จิตอาสาที่สมัคร</span><b>'+VOL.length+'</b><small>เป้า 120 คน</small></div><div class="card"><span>ชั่วโมงจิตอาสารวม</span><b>'+H(tot)+'</b></div><div class="card"><span>มาร่วมกิจกรรมแล้ว</span><b>'+VOL.filter(v=>+v.events>0).length+'</b><small>คน</small></div><div class="card"><span>กิจกรรม</span><b>'+EV.length+'</b></div><div class="card"><span>เส้นทางจากนักปั่น</span><b>'+RT.length+'</b><small>รอตรวจ '+RT.filter(r=>r.status==='รอตรวจ').length+'</small></div></div>'
+ +'<div class="cols" style="margin-top:16px"><div class="card fm-card"><h2>ประเภททุน</h2><ul class="fm-list">'+Object.entries(f).map(([k,n])=>'<li><span>'+esc(k)+'</span><b>'+n+'</b></li>').join('')+'</ul><h2 style="margin-top:16px">ประเภทสถานศึกษา</h2><ul class="fm-list">'+Object.entries(st).map(([k,n])=>'<li><span>'+esc(k)+'</span><b>'+n+'</b></li>').join('')+'</ul></div>'
+ +'<div class="card fm-card"><h2>โรงเรียน</h2><ul class="fm-list">'+(schools.slice(0,15).map(([k,n])=>'<li><span>'+esc(k)+'</span><b>'+n+'</b></li>').join('')||'<li>ยังไม่มีผู้สมัคร</li>')+'</ul></div></div>'
+}
+// ── events ──
+$('#evf').onsubmit=async e=>{e.preventDefault();const f=e.target,er=$('#everr');er.textContent=''
+ const d=Object.fromEntries(new FormData(f));d.is_public=f.is_public.checked;d.starts_at=iso(d.starts_at);d.ends_at=iso(d.ends_at);d.hours=+d.hours;d.open_minutes=+d.open_minutes||0
+ if(!d.title||!d.starts_at||!d.ends_at||!d.hours){er.textContent='กรอกชื่อ เวลาเริ่ม เวลาจบ และชั่วโมง';return}
+ if(d.ends_at<=d.starts_at){er.textContent='เวลาจบต้องหลังเวลาเริ่ม';return}
+ try{await CMDB.insert('cm_events',d);f.reset();load()}catch(x){er.textContent=x.message}}
+function drawEv(){
+ const n=id=>ATT.filter(a=>a.event_id===id).length
+ $('#evlist').innerHTML='<h2>กิจกรรมทั้งหมด</h2>'+(EV.length?'<table><thead><tr><th>วันที่</th><th>กิจกรรม</th><th>รหัส</th><th class="num">ชม.</th><th class="num">เช็กอิน</th><th></th></tr></thead><tbody>'+EV.map(e=>'<tr><td>'+CMDB.fmtDate(e.starts_at,{dateStyle:'medium'})+'<br><small>'+CMDB.fmtTime(e.starts_at)+'–'+CMDB.fmtTime(e.ends_at)+'</small></td><td><b>'+esc(e.title)+'</b><br><small>'+esc(e.kind)+(e.place?' · '+esc(e.place):'')+(e.is_public?'':' · ไม่แสดงสาธารณะ')+'</small></td><td><code>'+esc(e.code)+'</code></td><td class="num">'+H(e.hours)+'</td><td class="num">'+n(e.id)+'</td><td><div class="rowbtns"><button class="fm-btn small" data-qr="'+e.id+'">พิมพ์ QR</button><button class="fm-btn small ghost" data-who="'+e.id+'">รายชื่อ</button><button class="fm-btn small ghost" data-del="'+e.id+'">ลบ</button></div></td></tr><tr hidden id="who-'+e.id+'"><td colspan="6"></td></tr>').join('')+'</tbody></table>':'<p>ยังไม่มีกิจกรรม</p>')
+ for(const b of $('#evlist').querySelectorAll('[data-qr]'))b.onclick=()=>printQR(EV.find(e=>e.id==b.dataset.qr))
+ for(const b of $('#evlist').querySelectorAll('[data-who]'))b.onclick=()=>{const r=$('#who-'+b.dataset.who);r.hidden=!r.hidden;if(!r.hidden)drawWho(+b.dataset.who)}
+ for(const b of $('#evlist').querySelectorAll('[data-del]'))b.onclick=async()=>{const e=EV.find(x=>x.id==b.dataset.del);if(!confirm('ลบกิจกรรม "'+e.title+'" และการเช็กอิน '+n(e.id)+' รายการ?'))return;try{await CMDB.remove('cm_events','id=eq.'+e.id);load()}catch(x){alert(x.message)}}
+}
+function drawWho(id){
+ const cell=$('#who-'+id+' td'),rows=ATT.filter(a=>a.event_id===id).map(a=>({a,v:VOL.find(v=>v.id===a.volunteer_id)||{}}))
+ cell.innerHTML='<div style="padding:6px 0">'+(rows.length?'<table><thead><tr><th>ชื่อ</th><th>โรงเรียน</th><th>เวลาเช็กอิน</th><th class="num">ชั่วโมง</th><th></th></tr></thead><tbody>'+rows.map(({a,v})=>'<tr><td>'+esc(v.first_name+' '+v.last_name)+'</td><td>'+esc(v.school)+'</td><td>'+CMDB.fmtTime(a.checked_in_at)+'</td><td class="num"><input type="number" step="0.5" min="0" max="24" value="'+a.hours+'" data-h="'+a.id+'"></td><td><button class="fm-btn small ghost" data-rm="'+a.id+'">ลบ</button></td></tr>').join('')+'</tbody></table>':'<p>ยังไม่มีคนเช็กอิน</p>')
+  +'<form class="fm-actions" style="margin-top:8px"><input name="c" placeholder="เพิ่มด้วยรหัสจิตอาสา" style="max-width:220px;text-transform:uppercase"><button class="fm-btn small">เพิ่มเอง</button></form></div>'
+ for(const i of cell.querySelectorAll('[data-h]'))i.onchange=async()=>{try{await CMDB.patch('cm_attendance','id=eq.'+i.dataset.h,{hours:+i.value});ATT.find(a=>a.id==i.dataset.h).hours=+i.value}catch(x){alert(x.message)}}
+ for(const b of cell.querySelectorAll('[data-rm]'))b.onclick=async()=>{if(!confirm('ลบการเช็กอินนี้?'))return;try{await CMDB.remove('cm_attendance','id=eq.'+b.dataset.rm);ATT=ATT.filter(a=>a.id!=b.dataset.rm);drawWho(id);drawEv()}catch(x){alert(x.message)}}
+ cell.querySelector('form').onsubmit=async e=>{e.preventDefault();const c=e.target.c.value.trim().toUpperCase(),v=VOL.find(v=>v.code===c),ev=EV.find(e=>e.id===id)
+  if(!v)return alert('ไม่พบรหัส '+c)
+  try{await CMDB.insert('cm_attendance',{event_id:id,volunteer_id:v.id,hours:ev.hours,checked_in_at:new Date().toISOString(),note:'ทีมงานเพิ่มเอง'});await load();$('#who-'+id).hidden=false;drawWho(id)}catch(x){alert(x.message)}}
+}
+function printQR(e){
+ const url=CMDB.link('checkin.html?e='+e.code)
+ $('#qrsheet').innerHTML='<img src="assets/chillmai.png" alt="" style="height:24mm"><h1>'+esc(e.title)+'</h1><div>'+CMDB.fmtDate(e.starts_at,{dateStyle:'full'})+' · '+CMDB.fmtTime(e.starts_at)+'–'+CMDB.fmtTime(e.ends_at)+' น.</div><div class="qr">'+CMDB.qrSvg(url,8)+'</div><b>สแกนเพื่อเช็กอินจิตอาสา (ได้ '+H(e.hours)+' ชั่วโมง)</b><div style="font-size:12pt">ยังไม่ได้สมัคร? สแกนแล้วกด "สมัครจิตอาสาก่อน" · รหัสกิจกรรม '+esc(e.code)+'</div>'
+ document.body.classList.add('print-qr');print();document.body.classList.remove('print-qr')
+}
+// ── volunteers ──
+function drawVol(q=''){
+ const L=VOL.filter(v=>!q||[v.first_name,v.last_name,v.nickname,v.school,v.code,v.phone].join(' ').toLowerCase().includes(q.toLowerCase()))
+ $('#vollist').innerHTML='<div class="fm-actions" style="margin:0 0 12px"><input id="vq" placeholder="ค้นหาชื่อ โรงเรียน รหัส" value="'+esc(q)+'" style="max-width:300px"><button class="fm-btn small" id="vcsv">ดาวน์โหลด CSV</button><small>'+L.length+' คน</small></div>'
+ +'<table><thead><tr><th>ชื่อ</th><th>โรงเรียน</th><th>ทุน</th><th>ติดต่อ</th><th class="num">กิจกรรม</th><th class="num">ชั่วโมง</th><th>รหัส</th></tr></thead><tbody>'+L.map(v=>'<tr><td>'+esc(v.first_name+' '+v.last_name)+(v.nickname?' ('+esc(v.nickname)+')':'')+'<br><small>อายุ '+(v.age??'–')+(v.guardian_name?' · ผู้ปกครอง '+esc(v.guardian_name)+' '+esc(v.guardian_phone||''):'')+'</small></td><td>'+esc(v.school)+'<br><small>'+esc(v.school_type)+(v.grade?' · '+esc(v.grade):'')+'</small></td><td><span class="fm-pill'+(v.funding==='ไม่ได้รับทุน'?' no':'')+'">'+esc(v.funding)+'</span></td><td>'+esc(v.phone)+(v.line_id?'<br><small>LINE '+esc(v.line_id)+'</small>':'')+'</td><td class="num">'+v.events+'</td><td class="num"><b>'+H(v.total_hours)+'</b></td><td><a href="certificate.html?c='+esc(v.code)+'" target="_blank"><code>'+esc(v.code)+'</code></a></td></tr>').join('')+'</tbody></table>'
+ const qi=$('#vq');qi.oninput=()=>{const p=qi.selectionStart;drawVol(qi.value);const n=$('#vq');n.focus();n.setSelectionRange(p,p)}
+ $('#vcsv').onclick=()=>csv(L,[['code','รหัส'],['first_name','ชื่อ'],['last_name','นามสกุล'],['nickname','ชื่อเล่น'],['age','อายุ'],['school','สถานศึกษา'],['school_type','ประเภท'],['grade','ชั้น'],['funding','ทุน'],['phone','โทร'],['line_id','LINE'],['email','อีเมล'],['guardian_name','ผู้ปกครอง'],['guardian_phone','โทรผู้ปกครอง'],['events','จำนวนกิจกรรม'],['total_hours','ชั่วโมงรวม'],[v=>CMDB.link('certificate.html?c='+v.code),'ลิงก์ใบรับรอง'],['created_at','สมัครเมื่อ']],'chillmai-volunteers.csv')
+}
+// ── rider routes ──
+let rmap=null
+function drawRt(){
+ const fc={type:'FeatureCollection',features:RT.map(r=>({type:'Feature',id:r.id,geometry:r.geom,properties:{id:r.id,status:r.status}}))}
+ if(!rmap){
+  rmap=new maplibregl.Map({container:'rmap',center:[98.975,18.79],zoom:11.5,dragRotate:false,
+   style:{version:8,sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,attribution:'© OpenStreetMap contributors'}},layers:[{id:'osm',type:'raster',source:'osm'}]}})
+  rmap.on('load',()=>{rmap.addSource('rt',{type:'geojson',data:fc})
+   rmap.addLayer({id:'rt',type:'line',source:'rt',layout:{'line-join':'round','line-cap':'round'},paint:{'line-width':['case',['boolean',['feature-state','sel'],false],7,3.5],'line-color':['match',['get','status'],'อนุมัติ','#00a99d','ไม่ใช้','#999','#e8762f']}})})
+ }else rmap.getSource('rt')?.setData(fc)
+ $('#rtlist').innerHTML=(RT.length?'<div class="fm-actions" style="margin:0 0 10px"><a class="fm-btn small ghost" id="rdl">ดาวน์โหลดเส้นทางที่อนุมัติ (GeoJSON)</a><small>ส้ม = รอตรวจ · เขียว = อนุมัติ · เทา = ไม่ใช้</small></div><table><thead><tr><th>เส้นทาง</th><th>ผู้ส่ง</th><th class="num">กม.</th><th>สถานะ</th><th></th></tr></thead><tbody>'+RT.map(r=>'<tr><td><a href="#" data-zoom="'+r.id+'"><b>'+esc(r.name)+'</b></a><br><small>'+[r.how_often,r.time_of_day].filter(Boolean).map(esc).join(' · ')+'</small>'+(r.note?'<br><small>“'+esc(r.note)+'”</small>':'')+'</td><td>'+esc(r.rider||'–')+'<br><small>'+esc(r.contact||'')+'</small></td><td class="num">'+(r.length_km??'')+'</td><td><span class="fm-pill'+(r.status==='รอตรวจ'?' wait':r.status==='ไม่ใช้'?' no':'')+'">'+esc(r.status)+'</span></td><td><div class="rowbtns"><button class="fm-btn small" data-st="อนุมัติ" data-id="'+r.id+'">อนุมัติ</button><button class="fm-btn small ghost" data-st="ไม่ใช้" data-id="'+r.id+'">ไม่ใช้</button></div></td></tr>').join('')+'</tbody></table>':'<p>ยังไม่มีเส้นทางที่ส่งเข้ามา ส่งลิงก์ <a href="routes-submit.html" target="_blank">routes-submit.html</a> ให้กลุ่มนักปั่น</p>')
+ let sel=null
+ for(const a of $('#rtlist').querySelectorAll('[data-zoom]'))a.onclick=e=>{e.preventDefault();const r=RT.find(x=>x.id==a.dataset.zoom),b=RouteTools.bbox(r.geom)
+  if(sel!=null)rmap.setFeatureState({source:'rt',id:sel},{sel:false});sel=r.id;rmap.setFeatureState({source:'rt',id:sel},{sel:true})
+  rmap.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:30});$('#rmap').scrollIntoView({behavior:'smooth',block:'center'})}
+ for(const b of $('#rtlist').querySelectorAll('[data-st]'))b.onclick=async()=>{try{await CMDB.patch('cm_routes','id=eq.'+b.dataset.id,{status:b.dataset.st});RT.find(r=>r.id==b.dataset.id).status=b.dataset.st;drawRt();drawSum()}catch(x){alert(x.message)}}
+ const dl=$('#rdl');if(dl)dl.onclick=e=>{e.preventDefault();const ok={type:'FeatureCollection',features:RT.filter(r=>r.status==='อนุมัติ').map(r=>({type:'Feature',geometry:r.geom,properties:{name:r.name,rider:r.rider,how_often:r.how_often,time_of_day:r.time_of_day,length_km:r.length_km}}))}
+  Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob([JSON.stringify(ok)],{type:'application/geo+json'})),download:'chillmai-rider-routes.geojson'}).click()}
+}
+start()
+})()
+</script></html>
