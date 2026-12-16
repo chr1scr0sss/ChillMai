@@ -13,9 +13,9 @@ const sgn=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)
 // Rings around the study box, each a little more opaque in the map background colour, out to the edge of the pannable area.
 const box=d=>[[B.w-d*1.0,B.s-d*.85],[B.e+d*1.0,B.s-d*.85],[B.e+d*1.0,B.n+d*.85],[B.w-d*1.0,B.n+d*.85],[B.w-d*1.0,B.s-d*.85]]
 function fogData(){
- // the data images fade out over the last ~900 m inside the box themselves (explore.js soft()); the fog starts at the box
- // edge and thickens to solid ~1.9 km outside, so roads outside the study area dim gradually too
- const f=[],N=40,MAX=.018,IN=0
+ // the ground images carry their own fading halo ~1.2 km past the outline (explore.js cmFeather); the fog starts ~500 m out
+ // and thickens to solid ~2.3 km outside, so roads outside the study area dim gradually too
+ const f=[],N=40,MAX=.022,IN=.005
  for(let k=0;k<N;k++){const a=IN+(MAX-IN)*k/N,b=IN+(MAX-IN)*(k+1)/N
   f.push({type:'Feature',properties:{o:Math.pow((k+.5)/N,.6)},geometry:{type:'Polygon',coordinates:[box(b),box(a).slice().reverse()]}})}
  f.push({type:'Feature',properties:{o:1},geometry:{type:'Polygon',coordinates:[[[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]],box(MAX).slice().reverse()]}})
@@ -97,7 +97,7 @@ function card(){
  el.querySelectorAll('input[data-id]').forEach(i=>i.onchange=()=>{i.checked?shown.add(i.dataset.id):shown.delete(i.dataset.id);apply()})
  el.querySelectorAll('details').forEach(d=>d.ontoggle=()=>{OPEN[d.dataset.k]=d.open})
  el.querySelectorAll('.ride-pt').forEach(b=>b.onclick=()=>{const p=pts[+b.dataset.i],f=DATA.features.find(f=>f.properties===p)
-  map.flyTo({center:f.geometry.coordinates,zoom:16.2});pop.setLngLat(f.geometry.coordinates).setHTML(popHTML(p)).addTo(map)})
+  camera({center:f.geometry.coordinates,zoom:16.2});pop.setLngLat(f.geometry.coordinates).setHTML(popHTML(p)).addTo(map)})
  $('ride-hot').onchange=e=>{showHot=e.target.checked;apply()};$('ride-coolc').onchange=e=>{showCool=e.target.checked;apply()}
  window.lucide&&lucide.createIcons()
 }

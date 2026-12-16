@@ -63,7 +63,7 @@ function select(id,fly=true){
  for(const f of DATA.features)if(f.properties.id){map.setFeatureState({source:'rt',id:f.properties.id},{sel:f.properties.id===id,dim:id!=null&&f.properties.id!==id})}
  selId=id;document.querySelectorAll('[data-rid]').forEach(el=>el.classList.toggle('on',el.dataset.rid===id))
  if(fly&&id){const f=DATA.features.find(f=>f.properties.id===id);const bb=f.geometry.coordinates.reduce((b,c)=>[[Math.min(b[0][0],c[0]),Math.min(b[0][1],c[1])],[Math.max(b[1][0],c[0]),Math.max(b[1][1],c[1])]],[[180,90],[-180,-90]])
-  map.fitBounds(bb,{padding:{top:50,bottom:50,right:50,left:innerWidth>900?330:30},maxZoom:15.5})}
+  map.fitBounds(bb,{padding:{top:50,bottom:50,right:50,left:innerWidth>900?330:30},maxZoom:15.5,duration:1300,essential:true})}
 }
 function routeCard(p){
  const hit=JSON.parse(JSON.stringify(p.hotspots_hit||[]))
@@ -100,7 +100,7 @@ function render(fc){
  $('p-hot').innerHTML='<p class="rt-note">กลุ่มพื้นที่ที่ร้อนกว่าค่ากลางเมือง ≥ 3°C (ภาพรวม 2013–2025) เรียงตามคะแนนความร้อน × ขนาด และความใกล้โรงเรียนหรือแหล่งท่องเที่ยว ไม่รวมสนามบิน</p><table class="rt-table"><tr><th>#</th><th>ถนน / ใกล้</th><th>เฉลี่ย</th><th>ทางยอดนิยม</th></tr>'+
   hots.map(h=>'<tr data-ll="'+h.rank+'"><td>'+h.rank+'</td><td>'+esc(h.road)+'<small>'+esc(h.near)+'</small></td><td>'+sgn(h.mean)+'°</td><td>'+(h.on_popular?'ผ่าน':'–')+'</td></tr>').join('')+'</table>'
  document.querySelectorAll('.rt-card .rt-name').forEach(b=>b.onclick=()=>{const id=b.parentNode.dataset.rid;select(selId===id?null:id)})
- document.querySelectorAll('.rt-table tr[data-ll]').forEach(tr=>tr.onclick=()=>{const f=fc.features.find(f=>f.properties.kind==='hotspot'&&f.properties.rank==+tr.dataset.ll);map.flyTo({center:f.geometry.coordinates,zoom:16})})
+ document.querySelectorAll('.rt-table tr[data-ll]').forEach(tr=>tr.onclick=()=>{const f=fc.features.find(f=>f.properties.kind==='hotspot'&&f.properties.rank==+tr.dataset.ll);map.flyTo({center:f.geometry.coordinates,zoom:16,speed:.9,curve:1.25,essential:true})})
 }
 document.querySelectorAll('.rt-tabs button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('.rt-tabs button').forEach(x=>x.setAttribute('aria-selected',x===b))
