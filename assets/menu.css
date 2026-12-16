@@ -82,3 +82,21 @@ html.dark .cm-fold:hover{background:#183840}
  header:has(.cm-menu-btn){gap:8px}
 }
 html.dark .cm-drawer .theme-btn.cm-row{color:var(--cm-ink)}
+
+/* ---------- main map: layer buttons (เรียลไทม์ / ความร้อน / NDVI / NDBI) ---------- */
+/* the active highlight slides from button to button */
+.modes.has-thumb{position:absolute}
+.modes .modes-thumb{position:absolute;left:0;top:4px;bottom:4px;width:0;border-radius:999px;background:var(--cm-teal,#006776);box-shadow:0 2px 8px rgba(0,103,118,.28);pointer-events:none;z-index:0}
+.modes.thumb-ready .modes-thumb{transition:transform .38s cubic-bezier(.3,1.25,.5,1),width .38s cubic-bezier(.3,1.25,.5,1),opacity .2s}
+.modes.has-thumb button{position:relative;z-index:1;transition:color .25s}
+.modes.has-thumb button.on{background:transparent!important}
+html.dark .modes .modes-thumb{background:var(--cm-teal);box-shadow:0 2px 10px rgba(0,0,0,.4)}
+/* while the next map image loads: a light runs along the bottom of the bar in the CHILLMAI colours */
+.modes:after{content:'';position:absolute;left:14px;right:14px;bottom:1px;height:3px;border-radius:3px;opacity:0;transition:opacity .2s;pointer-events:none;
+ background:linear-gradient(90deg,transparent 0,var(--cm-aqua,#00a99d) 30%,var(--cm-sun,#e8762f) 50%,var(--cm-aqua,#00a99d) 70%,transparent 100%) 0 0/50% 100% no-repeat}
+.modes.loading:after{opacity:1;animation:cm-load 1s linear infinite}
+@keyframes cm-load{from{background-position:-100% 0}to{background-position:200% 0}}
+.modes.loading button.on{cursor:progress}
+@media(prefers-reduced-motion:reduce){.modes.thumb-ready .modes-thumb{transition:none}.modes.loading:after{animation:none;background-size:100% 100%}}
+/* mid-size screens: the map is ~1050 px wide next to the side panel, too narrow for the tool bar and the layer bar in one row */
+@media(min-width:901px) and (max-width:1500px){body:not(.panel-closed) .modes{top:76px;left:16px;transform:none}}
