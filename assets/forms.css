@@ -1,0 +1,101 @@
+/* CHILLMAI form pages: volunteer.html, checkin.html, certificate.html, routes-submit.html, admin.html (uses pages.css colours) */
+.fm{max-width:760px;margin:0 auto;padding:0 20px 48px}
+.fm [hidden]{display:none!important}
+.fm .hero{padding:34px 0 18px}
+.fm-card{padding:22px 24px;margin:16px 0}
+.fm-card h2{font-size:19px;color:var(--cm-teal-deep);margin-bottom:12px;line-height:1.4}
+.fm-card h2 small{font-weight:400}
+.fm-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+.fm-grid .full{grid-column:1/-1}
+.fm label{display:block;font-size:14px;font-weight:600;color:var(--cm-ink)}
+.fm label>input:not([type=checkbox]):not([type=radio]),.fm label>select,.fm label>textarea{display:block;margin-top:5px}
+.fm label>small{display:block;font-weight:400}
+.fm label .req{color:var(--cm-sun-deep)}
+.fm input:not([type=checkbox]):not([type=radio]),.fm select,.fm textarea{font:inherit;font-size:16px;font-weight:400;width:100%;padding:10px 12px;border:1px solid #c9d8d6;border-radius:10px;background:#fff;color:inherit}
+.fm select{border-radius:10px;background:#fff}
+.fm textarea{min-height:76px;resize:vertical}
+.fm input:focus,.fm select:focus,.fm textarea:focus{outline:none;border-color:var(--cm-aqua);box-shadow:0 0 0 3px rgba(0,169,157,.18)}
+.fm .check{display:flex;align-items:flex-start;gap:10px;font-weight:400;font-size:14.5px;line-height:1.6}
+.fm .check input{margin-top:5px;width:18px;height:18px;flex:none}
+.fm .seg{display:flex;flex-wrap:wrap;gap:8px}
+.fm .seg label{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border:1px solid #c9d8d6;border-radius:999px;font-weight:500;cursor:pointer}
+.fm .seg input{accent-color:var(--cm-teal)}
+.fm .seg label:has(input:checked){border-color:var(--cm-teal);background:var(--cm-mint);color:var(--cm-teal-deep)}
+.fm-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 22px;border:0;border-radius:999px;background:var(--cm-teal);color:#fff;font:inherit;font-weight:600;font-size:16px;cursor:pointer;text-decoration:none}
+.fm-btn:hover{background:var(--cm-teal-deep);color:#fff}
+.fm-btn[disabled]{opacity:.55;cursor:wait}
+.fm-btn.ghost{background:transparent;color:var(--cm-teal);border:1px solid var(--cm-line)}
+.fm-btn.ghost:hover{background:var(--cm-mint);color:var(--cm-teal-deep)}
+.fm-btn.small{padding:7px 14px;font-size:14px}
+.fm-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.fm-note{padding:14px 16px;border-radius:12px;background:var(--cm-mint);color:var(--cm-ink);font-size:14.5px;margin:14px 0}
+.fm-note p{margin-top:4px}
+.fm-note.warn{background:var(--cm-cream);color:var(--cm-sun-deep)}
+.fm-note.bad{background:#fdecea;color:#a3271b}
+.fm-err{min-height:1.4em;color:#b3261e;font-size:14px;margin-top:8px}
+.fm-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.fm-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.fm-list li{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--cm-line);border-radius:10px;font-size:14.5px}
+.fm-list li b{color:var(--cm-teal-deep)}
+.fm-code{display:inline-block;padding:6px 14px;border-radius:10px;background:var(--cm-cream);color:var(--cm-sun-deep);font:700 28px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:3px}
+.fm-qr{width:200px;max-width:60vw;padding:8px;background:#fff;border-radius:12px;border:1px solid var(--cm-line)}
+.fm-qr svg{display:block;width:100%;height:auto}
+.fm-pass{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+.fm-big{font-size:40px;font-weight:700;color:var(--cm-teal-deep);line-height:1.2;font-variant-numeric:tabular-nums}
+.fm table{width:100%;border-collapse:collapse;font-size:14px}
+.fm th,.fm td{padding:8px 8px;border-bottom:1px solid var(--cm-line);text-align:left;vertical-align:top}
+.fm th{font-size:13px;color:var(--cm-ink-soft);font-weight:600}
+.fm td.num,.fm th.num{text-align:right;font-variant-numeric:tabular-nums}
+.fm-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
+.fm-tabs button{padding:8px 16px;border:1px solid var(--cm-line);border-radius:999px;background:#fff;font:inherit;font-weight:600;font-size:14px;color:var(--cm-teal);cursor:pointer}
+.fm-tabs button[aria-selected=true]{background:var(--cm-teal);border-color:var(--cm-teal);color:#fff}
+.fm-pill{display:inline-block;padding:1px 10px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--cm-mint);color:var(--cm-teal-deep);white-space:nowrap}
+.fm-pill.wait{background:var(--cm-cream);color:var(--cm-sun-deep)}
+.fm-pill.no{background:#eee;color:#666}
+.fm-map{height:380px;border-radius:12px;overflow:hidden;border:1px solid var(--cm-line)}
+.fm-wide{max-width:1180px}
+@media(max-width:620px){.fm-grid{grid-template-columns:1fr}.fm-card{padding:18px 16px}.fm-pass{grid-template-columns:1fr;justify-items:center;text-align:center}.fm-map{height:320px}}
+
+html.dark .fm input:not([type=checkbox]):not([type=radio]),html.dark .fm select,html.dark .fm textarea{background:#0f2228;border-color:#2a4a53}
+html.dark .fm .seg label{border-color:#2a4a53}
+html.dark .fm-tabs button{background:#10242a}
+html.dark .fm-tabs button[aria-selected=true]{background:var(--cm-teal);color:#fff}
+html.dark .fm-note.bad{background:#3a1a17;color:#ffb4a8}
+html.dark .fm-pill.no{background:#24343a;color:#aab}
+html.dark .fm-btn.ghost{color:var(--cm-teal-deep)}
+
+/* certificate (A4 landscape when printed) */
+.cert{position:relative;max-width:1000px;margin:20px auto;aspect-ratio:297/210;padding:5.5% 7%;background:#fff;color:#0d3640;border-radius:6px;box-shadow:var(--cm-shadow);overflow:hidden;display:flex;flex-direction:column;text-align:center}
+.cert:before{content:'';position:absolute;inset:14px;border:2px solid #006776;border-radius:4px;pointer-events:none}
+.cert:after{content:'';position:absolute;left:0;right:0;top:0;height:10px;background:linear-gradient(90deg,#006776,#00a99d 55%,#e8762f)}
+.cert .logo{height:64px;margin:0 auto 6px}
+.cert .t{font-size:clamp(20px,3.4vw,34px);font-weight:700;color:#044753;letter-spacing:.5px}
+.cert .s{font-size:clamp(12px,1.5vw,16px);color:#4a656c;margin-top:4px}
+.cert .n{font-size:clamp(24px,4.4vw,44px);font-weight:700;color:#b4471c;margin:3% 0 1%;line-height:1.25}
+.cert .d{font-size:clamp(12px,1.6vw,17px);line-height:1.7;max-width:80%;margin:0 auto}
+.cert .h{display:inline-block;margin-top:2%;padding:4px 18px;border-radius:999px;background:#e8f7f4;color:#044753;font-weight:700;font-size:clamp(13px,1.8vw,19px)}
+.cert .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;text-align:center;font-size:clamp(10px,1.2vw,13px);color:#4a656c}
+.cert .sign{min-width:34%}
+.cert .sign i{display:block;height:2.6em}
+.cert .sign b{display:block;border-top:1px solid #8aa;padding-top:4px;color:#0d3640;font-weight:600}
+.cert .qr{width:clamp(60px,10vw,96px)}
+.cert .qr svg{width:100%;height:auto;display:block}
+.cert .ver{font-size:clamp(8px,1vw,11px)}
+.hours-sheet{max-width:1000px;margin:20px auto;padding:36px 42px;background:#fff;color:#0d3640;border-radius:6px;box-shadow:var(--cm-shadow)}
+.hours-sheet h2{font-size:20px;color:#044753;margin-bottom:4px}
+.hours-sheet table{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px}
+.hours-sheet th,.hours-sheet td{border:1px solid #c9d8d6;padding:7px 9px;text-align:left}
+.hours-sheet td.num,.hours-sheet th.num{text-align:right}
+.hours-sheet .signs{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:46px;text-align:center;font-size:14px}
+.hours-sheet .signs b{display:block;border-top:1px solid #8aa;padding-top:4px;font-weight:600}
+@media print{
+ @page{size:A4 landscape;margin:0}
+ @page sheet{size:A4 portrait;margin:0}
+ body{background:#fff!important}
+ .site,.no-print,#cm-drawer,.cm-scrim{display:none!important}
+ .fm{max-width:none;padding:0}
+ .cert{width:297mm;height:210mm;max-width:none;margin:0;border-radius:0;box-shadow:none;aspect-ratio:auto;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .hours-sheet{page:sheet;max-width:none;margin:0;box-shadow:none;border-radius:0;padding:14mm 18mm}
+ body.print-sheet .cert{display:none}
+ body.print-cert .hours-sheet{display:none}
+}

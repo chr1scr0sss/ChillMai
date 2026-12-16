@@ -1,0 +1,90 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CHILLMAI · ส่งเส้นทางปั่นประจำของคุณ</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="assets/maplibre-gl.css"><link rel="stylesheet" href="assets/pages.css"><link rel="stylesheet" href="assets/forms.css"><link rel="stylesheet" href="assets/dark.css"><link rel="stylesheet" href="assets/menu.css"><script>try{var t=localStorage.getItem("cm-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}</script><link rel="icon" href="assets/pin.png">
+<!-- Public page (no passcode): riders send the routes they ride regularly (GPX / GeoJSON file, or drawn on the map).
+     Saved as "รอตรวจ" through submit_route() (supabase/schema.sql); the team approves them in admin.html, then they show on routes.html. -->
+<header class="site"><a href="index.html" aria-label="CHILLMAI หน้าแผนที่หลัก"><img class="brand" src="assets/chillmai.png" alt="CHILLMAI"></a><span>ส่งเส้นทางปั่น</span></header><script src="assets/menu.js"></script><script src="assets/theme.js"></script>
+<main class="fm">
+<div class="hero"><span class="kicker">สำหรับนักปั่นเชียงใหม่</span>
+<h1>เส้นทางที่คุณปั่น<strong>เป็นประจำ</strong> ร้อนแค่ไหน?</h1>
+<p class="lead">ส่งเส้นทางที่ปั่นบ่อย ๆ ให้เรา ทีมเยาวชน CHILLMAI จะเอาไปวัดความร้อนจริง หาช่วงที่ไม่มีร่มเงา แล้วทำแผนที่ร่มเงาและ Cool Spot ให้คนเชียงใหม่ปั่นและเดินได้เย็นขึ้น</p></div>
+
+<form id="f" class="card fm-card" novalidate>
+<h2>1. เส้นทาง</h2>
+<div class="fm-tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-m="file">อัปโหลดไฟล์ GPX</button><button type="button" role="tab" aria-selected="false" data-m="draw">วาดบนแผนที่</button></div>
+<div id="m-file"><label style="margin-top:8px">ไฟล์ .gpx หรือ .geojson<input type="file" id="file" accept=".gpx,.geojson,.json,application/gpx+xml,application/geo+json"></label>
+<p><small>ส่งออกจาก Strava (กิจกรรม → ⋯ → Export GPX), Garmin Connect, Komoot หรือแอปอื่นได้</small></p>
+<label class="check" style="margin-top:8px"><input type="checkbox" id="trim" checked>ตัดต้นและปลายเส้นทางออก 300 ม. เพื่อไม่ให้เห็นตำแหน่งบ้าน</label></div>
+<div id="m-draw" hidden><p style="margin:8px 0"><small>แตะบนแผนที่ทีละจุดตามถนนที่ปั่น (ยิ่งถี่ยิ่งตรง) เสร็จแล้วกดส่งได้เลย</small></p>
+<div class="fm-actions" style="margin:0 0 8px"><button type="button" class="fm-btn small ghost" id="undo">↶ ลบจุดล่าสุด</button><button type="button" class="fm-btn small ghost" id="clear">ล้างทั้งหมด</button></div></div>
+<div class="fm-map" id="map"></div>
+<p id="info" style="margin-top:8px"><small>ยังไม่มีเส้นทาง</small></p>
+
+<h2 style="margin-top:22px">2. เกี่ยวกับเส้นทาง</h2>
+<div class="fm-grid">
+<label class="full">ชื่อเส้นทาง <span class="req">*</span><input name="name" required placeholder="เช่น วนคูเมืองตอนเช้า, มช.–อ่างแก้ว"></label>
+<label>ปั่นบ่อยแค่ไหน<select name="how_often"><option value="">เลือก</option><option>ทุกวัน</option><option>2–3 ครั้งต่อสัปดาห์</option><option>สัปดาห์ละครั้ง</option><option>เดือนละครั้ง</option><option>นาน ๆ ครั้ง</option></select></label>
+<label>ช่วงเวลาที่ปั่น<select name="time_of_day"><option value="">เลือก</option><option>เช้ามืด (ก่อน 7 โมง)</option><option>เช้า (7–10 โมง)</option><option>กลางวัน (10–15 น.)</option><option>เย็น (15–18 น.)</option><option>ค่ำ (หลัง 18 น.)</option></select></label>
+<label>ชื่อที่ให้แสดงบนแผนที่<input name="rider" placeholder="ชื่อเล่น หรือชื่อกลุ่ม/ชมรม"></label>
+<label>ช่องทางติดต่อกลับ<input name="contact" placeholder="LINE / เบอร์ / อีเมล (ทีมงานเห็นเท่านั้น)"></label>
+<label class="full">อะไรร้อนหรือเย็นในเส้นทางนี้<textarea name="note" placeholder="เช่น ช่วงถนนห้วยแก้วไม่มีร่มเลย, ใต้ต้นไม้ริมคูเมืองเย็นสบาย"></textarea></label>
+</div>
+<div class="fm-hp" aria-hidden="true"><label>เว็บไซต์<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<label class="check" style="margin-top:14px"><input type="checkbox" name="ok">ยินยอมให้ CHILLMAI แสดงเส้นทางนี้ (พร้อมชื่อที่ให้แสดง) บนแผนที่ของโครงการ ช่องทางติดต่อจะไม่ถูกเผยแพร่</label>
+<div class="fm-actions"><button class="fm-btn" id="go">ส่งเส้นทาง</button></div>
+<div class="fm-err" id="err" role="alert"></div>
+</form>
+<section class="card fm-card" id="done" hidden><h2>ได้รับเส้นทางแล้ว ขอบคุณมาก 🚲</h2><p>ทีมงานจะตรวจแล้วขึ้นบนแผนที่ภายในไม่กี่วัน</p><div class="fm-actions"><button class="fm-btn small" onclick="location.reload()">ส่งอีกเส้นทาง</button><a class="fm-btn small ghost" href="volunteer.html">สมัครเป็นจิตอาสาด้วย</a></div></section>
+</main>
+<script src="assets/maplibre-gl.js"></script><script src="assets/sb-config.js"></script><script src="assets/sb.js"></script><script src="assets/route-tools.js"></script>
+<script>
+;(()=>{
+const $=s=>document.querySelector(s),f=$('#f'),T=window.RouteTools
+const map=new maplibregl.Map({container:'map',center:[98.975,18.79],zoom:12.3,dragRotate:false,pitchWithRotate:false,
+ style:{version:8,sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'}},layers:[{id:'osm',type:'raster',source:'osm'}]}})
+map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right')
+map.addControl(new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true}}),'top-right')
+let mode='file',fileLine=null,drawn=[]
+const fc=()=>({type:'FeatureCollection',features:cur()?[{type:'Feature',geometry:cur(),properties:{}}]:[]})
+const pts=()=>({type:'FeatureCollection',features:mode==='draw'?drawn.map(c=>({type:'Feature',geometry:{type:'Point',coordinates:c},properties:{}})):[]})
+function cur(){
+ if(mode==='draw')return drawn.length>1?{type:'LineString',coordinates:drawn}:null
+ if(!fileLine)return null
+ return $('#trim').checked?T.trim(fileLine,300):fileLine
+}
+function show(fit){
+ const g=cur(),src=map.getSource('r');if(!src)return
+ src.setData(fc());map.getSource('p').setData(pts())
+ $('#info').innerHTML=g?'<small>ระยะทาง <b>'+T.lengthKm(g).toFixed(1)+' กม.</b> · '+T.count(g).toLocaleString()+' จุด</small>':'<small>ยังไม่มีเส้นทาง</small>'
+ if(fit&&g){const b=T.bbox(g);map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:30,maxZoom:16})}
+}
+map.on('load',()=>{
+ map.addSource('r',{type:'geojson',data:fc()});map.addSource('p',{type:'geojson',data:pts()})
+ map.addLayer({id:'r-case',type:'line',source:'r',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#fff','line-width':8}})
+ map.addLayer({id:'r',type:'line',source:'r',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#00a99d','line-width':4.5}})
+ map.addLayer({id:'p',type:'circle',source:'p',paint:{'circle-radius':4,'circle-color':'#fff','circle-stroke-color':'#006776','circle-stroke-width':2}})
+})
+map.on('click',e=>{if(mode!=='draw')return;drawn.push([+e.lngLat.lng.toFixed(6),+e.lngLat.lat.toFixed(6)]);show()})
+for(const b of document.querySelectorAll('[data-m]'))b.onclick=()=>{
+ mode=b.dataset.m;for(const x of document.querySelectorAll('[data-m]'))x.setAttribute('aria-selected',String(x===b))
+ $('#m-file').hidden=mode!=='file';$('#m-draw').hidden=mode!=='draw';map.getCanvas().style.cursor=mode==='draw'?'crosshair':'';show(true)}
+$('#undo').onclick=()=>{drawn.pop();show()};$('#clear').onclick=()=>{drawn=[];show()}
+$('#trim').onchange=()=>show()
+$('#file').onchange=async()=>{
+ const file=$('#file').files[0];$('#err').textContent='';if(!file)return
+ try{fileLine=T.parse(await file.text(),file.name);if(!f.name.value){const n=T.nameOf(await file.text());if(n)f.name.value=n}show(true)}
+ catch(x){fileLine=null;show();$('#err').textContent=x.message}
+}
+f.onsubmit=async e=>{
+ e.preventDefault();const err=$('#err');err.textContent=''
+ if(!CMDB.ok){err.textContent='ยังไม่ได้เชื่อมฐานข้อมูล (ทีมงานต้องตั้งค่า assets/sb-config.js)';return}
+ let g=cur()
+ if(!g){err.textContent=mode==='draw'?'แตะบนแผนที่อย่างน้อย 2 จุด':'เลือกไฟล์เส้นทางก่อน';return}
+ if(!f.name.value.trim()){err.textContent='ใส่ชื่อเส้นทาง';f.name.focus();return}
+ if(!f.ok.checked){err.textContent='กรุณาติ๊กยินยอมให้แสดงเส้นทางบนแผนที่';return}
+ g=T.simplify(g,6,2500)
+ const d=Object.fromEntries(new FormData(f));delete d.ok
+ const b=$('#go');b.disabled=true;b.textContent='กำลังส่ง…'
+ try{await CMDB.rpc('submit_route',{p:{...d,geom:g,length_km:+T.lengthKm(g).toFixed(2)}});f.hidden=true;$('#done').hidden=false;$('#done').scrollIntoView({behavior:'smooth'})}
+ catch(x){err.textContent=x.message;b.disabled=false;b.textContent='ส่งเส้นทาง'}
+}
+})()
+</script></html>

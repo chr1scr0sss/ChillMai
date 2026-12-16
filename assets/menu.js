@@ -15,9 +15,14 @@ const I={
  leaf:svg('<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.2-6"/>'),
  bike:svg('<circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/>'),
  download:svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>'),
- panel:svg('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/>')
+ panel:svg('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/>'),
+ heart:svg('<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'),
+ upload:svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>'),
+ lock:svg('<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>')
 }
 const PAGES=[['index.html','แผนที่หลัก','map'],['index.html#live','เรียลไทม์','live'],['atlas-2016.html','รายฤดู','season'],['heat-report.html','NDVI / NDBI','leaf'],['routes.html','เส้นทางปั่น','bike']]
+// pages for taking part (public, no passcode) and the team's back office
+const JOIN=[['volunteer.html','สมัครจิตอาสา','heart'],['routes-submit.html','ส่งเส้นทางปั่นของคุณ','upload'],['admin.html','หลังบ้านทีมงาน','lock']]
 const here=(location.pathname.split('/').pop()||'index.html')
 const isMain=here==='index.html'
 // the page's own download link (CSV / GeoJSON) moves into the menu; every other header link is replaced by PAGES
@@ -35,6 +40,7 @@ d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribu
 const row=(href,label,icon,cur)=>'<a class="cm-row" href="'+href+'"'+(cur?' aria-current="page"':'')+'>'+I[icon]+'<span>'+label+'</span></a>'
 d.innerHTML='<div class="cm-drawer-top"><img src="assets/chillmai.png" alt="CHILLMAI"><button type="button" class="cm-close" aria-label="ปิดเมนู" title="ปิดเมนู">'+I.x+'</button></div>'
  +'<div class="cm-group">'+PAGES.map(([h,l,i])=>row(h,l,i,h===here&&!(isMain&&h==='index.html'&&location.hash==='#live'))).join('')+'</div>'
+ +'<div class="cm-group">'+JOIN.map(([h,l,i])=>row(h,l,i,h===here)).join('')+'</div>'
  +'<div class="cm-group" id="cm-theme-slot">'+(isMain?'<button type="button" class="cm-row cm-toggle" id="cm-panel-toggle" aria-pressed="true">'+I.panel+'<span>แสดงแผงข้อมูลด้านขวา</span><i class="cm-switch" aria-hidden="true"></i></button>':'')+'</div>'
  +(dl?'<div class="cm-group cm-dl">'+row(dl.getAttribute('href'),dlText,'download')+'</div>':'')
  +'<small class="cm-foot">CHILLMAI · สำรวจความร้อนเชียงใหม่</small>'

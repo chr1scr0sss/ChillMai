@@ -1,0 +1,43 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CHILLMAI · เช็กอินจิตอาสา</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="assets/pages.css"><link rel="stylesheet" href="assets/forms.css"><link rel="stylesheet" href="assets/dark.css"><link rel="stylesheet" href="assets/menu.css"><script>try{var t=localStorage.getItem("cm-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}</script><link rel="icon" href="assets/pin.png">
+<!-- Public page (no passcode). Opened by scanning the event QR (checkin.html?e=EVENTCODE) printed from admin.html.
+     The volunteer types their personal code once; this phone remembers it. Hours = the event's hours (team can adjust later). -->
+<header class="site"><a href="index.html" aria-label="CHILLMAI หน้าแผนที่หลัก"><img class="brand" src="assets/chillmai.png" alt="CHILLMAI"></a><span>เช็กอินจิตอาสา</span></header><script src="assets/menu.js"></script><script src="assets/theme.js"></script>
+<main class="fm">
+<div class="hero"><span class="kicker">เช็กอินจิตอาสา</span><h1 id="title">กำลังโหลดกิจกรรม…</h1><p class="lead" id="sub"></p></div>
+<form id="f" class="card fm-card" hidden>
+<label>รหัสจิตอาสาของคุณ<input name="c" required autocomplete="off" placeholder="เช่น K7MP3QXA" style="text-transform:uppercase;font-size:22px;letter-spacing:2px;text-align:center"></label>
+<div class="fm-actions"><button class="fm-btn" id="go" style="flex:1">เช็กอิน</button></div>
+<div class="fm-err" id="err" role="alert"></div>
+<p style="margin-top:6px"><small>ยังไม่มีรหัส? <a id="reg" href="volunteer.html">สมัครจิตอาสาก่อน</a> (ใช้เวลา 2 นาที) แล้วกลับมาเช็กอิน</small></p>
+</form>
+<section class="card fm-card" id="ok" hidden></section>
+</main>
+<script src="assets/sb-config.js"></script><script src="assets/sb.js"></script>
+<script>
+;(async()=>{
+const $=s=>document.querySelector(s),esc=CMDB.esc,code=(new URLSearchParams(location.search).get('e')||'').trim().toUpperCase()
+if(!CMDB.ok){$('#title').textContent='ยังไม่ได้เชื่อมฐานข้อมูล';CMDB.notConfigured($('#sub'));return}
+if(!code){$('#title').textContent='ไม่พบรหัสกิจกรรม';$('#sub').textContent='สแกน QR ที่ทีมงานติดไว้หน้างานอีกครั้ง';return}
+$('#reg').href='volunteer.html?e='+encodeURIComponent(code)
+let ev
+try{ev=await CMDB.rpc('event_info',{event_code:code})}catch(e){$('#title').textContent='โหลดกิจกรรมไม่ได้';$('#sub').textContent=e.message;return}
+if(!ev){$('#title').textContent='ไม่พบกิจกรรมนี้';$('#sub').textContent='สแกน QR ที่ทีมงานติดไว้หน้างานอีกครั้ง';return}
+document.title='CHILLMAI · เช็กอิน '+ev.title
+$('#title').textContent=ev.title
+$('#sub').innerHTML=esc(ev.kind)+(ev.place?' · '+esc(ev.place):'')+'<br>'+CMDB.fmtDate(ev.starts_at,{dateStyle:'full'})+' '+CMDB.fmtTime(ev.starts_at)+'–'+CMDB.fmtTime(ev.ends_at)+' น. · ได้ <b>'+CMDB.hours(ev.hours)+' ชั่วโมง</b>'
+const f=$('#f');f.hidden=false
+if(!ev.open){$('#err').textContent='ตอนนี้ยังไม่อยู่ในช่วงเวลาเช็กอินของกิจกรรมนี้';}
+try{const c=localStorage.getItem('cm-vol-code');if(c){f.c.value=c;const n=localStorage.getItem('cm-vol-name');if(n)$('#go').textContent='เช็กอินในชื่อ '+n}}catch(e){}
+f.c.oninput=()=>{$('#go').textContent='เช็กอิน'}
+f.onsubmit=async e=>{
+ e.preventDefault();const c=f.c.value.trim().toUpperCase(),b=$('#go');if(!c)return
+ b.disabled=true;$('#err').textContent=''
+ try{
+  const r=await CMDB.rpc('check_in',{event_code:code,volunteer_code:c})
+  try{localStorage.setItem('cm-vol-code',c);localStorage.setItem('cm-vol-name',r.name.split(' ')[0])}catch(e){}
+  f.hidden=true;const ok=$('#ok');ok.hidden=false
+  ok.innerHTML='<h2>'+(r.already?'เช็กอินไว้แล้ว ✓':'เช็กอินสำเร็จ ✓')+'</h2><p>'+esc(r.name)+' · '+esc(r.event)+'</p><p style="margin-top:10px">ชั่วโมงสะสมทั้งหมด</p><div class="fm-big">'+CMDB.hours(r.total)+' ชม.</div><div class="fm-actions"><a class="fm-btn small" href="certificate.html?c='+encodeURIComponent(c)+'">ดูชั่วโมงและเกียรติบัตร</a></div>'
+ }catch(x){$('#err').textContent=x.message;b.disabled=false}
+}
+})()
+</script></html>
