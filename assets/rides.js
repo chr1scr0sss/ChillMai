@@ -13,8 +13,9 @@ const sgn=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)
 // Rings around the study box, each a little more opaque in the map background colour, out to the edge of the pannable area.
 const box=d=>[[B.w-d*1.0,B.s-d*.85],[B.e+d*1.0,B.s-d*.85],[B.e+d*1.0,B.n+d*.85],[B.w-d*1.0,B.n+d*.85],[B.w-d*1.0,B.s-d*.85]]
 function fogData(){
- // starts ~900 m inside the box (soft edge on the data), about half opaque at the edge, solid ~1.9 km outside
- const f=[],N=40,MAX=.018,IN=-.009
+ // the data images fade out over the last ~900 m inside the box themselves (explore.js soft()); the fog starts at the box
+ // edge and thickens to solid ~1.9 km outside, so roads outside the study area dim gradually too
+ const f=[],N=40,MAX=.018,IN=0
  for(let k=0;k<N;k++){const a=IN+(MAX-IN)*k/N,b=IN+(MAX-IN)*(k+1)/N
   f.push({type:'Feature',properties:{o:Math.pow((k+.5)/N,.6)},geometry:{type:'Polygon',coordinates:[box(b),box(a).slice().reverse()]}})}
  f.push({type:'Feature',properties:{o:1},geometry:{type:'Polygon',coordinates:[[[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]],box(MAX).slice().reverse()]}})
@@ -35,7 +36,7 @@ const inArea=p=>!area()||(p.areas||[]).includes(area())
 function addLayers(){
  map.addSource('fog',{type:'geojson',data:fogData()})
  map.addLayer({id:'fog',type:'fill',source:'fog',paint:{'fill-color':bg(),'fill-opacity':['get','o'],'fill-antialias':false}},'focus-fill')
- if(map.getLayer('outline'))map.setPaintProperty('outline','line-opacity',.35)
+ if(map.getLayer('outline'))map.setPaintProperty('outline','line-opacity',.8) // the true edge of the study area stays visible
  fogTheme()
  map.addSource('rides',{type:'geojson',data:{type:'FeatureCollection',features:[]}})
  const lw=(a,b)=>['interpolate',['linear'],['zoom'],12,a,17,b]
