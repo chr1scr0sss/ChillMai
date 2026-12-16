@@ -33,26 +33,47 @@ const bcolor=(j,m=mode)=>m?(document.documentElement.classList.contains('dark')?
 const BOP=f=>['interpolate',['linear'],['zoom'],11,.75*f,14,f]
 const FADE=900,ease=x=>x<.5?2*x*x:1-(-2*x+2)**2/2
 const groundUrl=(m,j)=>m?'assets/maps/index'+m+'-'+j+'.png':'assets/maps/adj10-'+j+'.png'
-// Soft edge: every image drawn over the study box (heat, NDVI/NDBI, satellite base, live heat) fades to transparent over the
-// last ~900 m inside the box, so the colours melt into the map instead of ending in a hard rectangle. The dashed outline
-// still marks the true edge of the study area. cmFeather(canvas) multiplies a canvas's alpha by the mask (used by live.js).
-const FEATHER_M=900
-const featherMask=(()=>{const W=400,H=Math.round(W*(B.n-B.s)/((B.e-B.w)*Math.cos((B.n+B.s)/360*Math.PI)))
- const kmX=(B.e-B.w)*111.32*Math.cos((B.n+B.s)/360*Math.PI),kmY=(B.n-B.s)*110.57
- const fx=FEATHER_M/1000/kmX,fy=FEATHER_M/1000/kmY,ss=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+// Soft edge (Chris, Dec 2026): inside the dashed outline every ground image (heat, NDVI/NDBI, satellite base, live heat) keeps its
+// full colours; outside it the colours of the outermost cells are stretched outward, blurred and faded to nothing over ~1.2 km,
+// so the map melts into the background instead of ending in a hard rectangle. The halo outside the outline is decoration made
+// from the edge colours, not data (there is no data outside the study area). Images are drawn over EXT instead of CORNERS.
+const HALO_M=1200
+const KMX=(B.e-B.w)*111.32*Math.cos((B.n+B.s)/360*Math.PI),KMY=(B.n-B.s)*110.57
+const FX=HALO_M/1000/KMX,FY=HALO_M/1000/KMY,DX=(B.e-B.w)*FX,DY=(B.n-B.s)*FY
+const EXT=[[B.w-DX,B.n+DY],[B.e+DX,B.n+DY],[B.e+DX,B.s-DY],[B.w-DX,B.s-DY]]
+const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+const haloMask=(()=>{const W=300,H=Math.round(W*(1+2*FY)*KMY/((1+2*FX)*KMX)),ix=W*FX/(1+2*FX),iy=H*FY/(1+2*FY)
  const c=Object.assign(document.createElement('canvas'),{width:W,height:H}),g=c.getContext('2d'),im=g.createImageData(W,H)
- for(let y=0;y<H;y++){const v=(y+.5)/H,ay=ss(Math.min(v,1-v)/fy)
-  for(let x=0;x<W;x++){const u=(x+.5)/W,o=(y*W+x)*4;im.data[o]=im.data[o+1]=im.data[o+2]=255;im.data[o+3]=Math.round(255*ss(Math.min(u,1-u)/fx)*ay)}}
+ for(let y=0;y<H;y++){const oy=Math.max(iy-(y+.5),(y+.5)-(H-iy),0)/iy,ay=smooth(1-oy)
+  for(let x=0;x<W;x++){const ox=Math.max(ix-(x+.5),(x+.5)-(W-ix),0)/ix,o=(y*W+x)*4
+   im.data[o]=im.data[o+1]=im.data[o+2]=255;im.data[o+3]=Math.round(255*smooth(1-ox)*ay)}}
  g.putImageData(im,0,0);return c})()
-function cmFeather(cv){const g=cv.getContext('2d');g.save();g.globalCompositeOperation='destination-in';g.imageSmoothingEnabled=true
- g.drawImage(featherMask,0,0,cv.width,cv.height);g.restore();return cv}
+const mk=(w,h)=>Object.assign(document.createElement('canvas'),{width:Math.max(1,Math.round(w)),height:Math.max(1,Math.round(h))})
+// image or canvas covering CORNERS -> new canvas covering EXT: crisp original in the middle, blurred faded halo around it
+function cmFeather(src){
+ const w=src.naturalWidth||src.width,h=src.naturalHeight||src.height
+ const out=mk(w*(1+2*FX),h*(1+2*FY)),W=out.width,H=out.height,x0=W*FX/(1+2*FX),y0=H*FY/(1+2*FY),iw=W-2*x0,ih=H-2*y0
+ // 1) stretch a thin band along each edge outward, at 1/8 size (the upscale below blurs it)
+ const k=8,sm=mk(W/k,H/k),g=sm.getContext('2d'),sx=x0/k,sy=y0/k,sw=iw/k,sh=ih/k,b=Math.max(2,Math.round(Math.min(w,h)*.02))
+ g.imageSmoothingEnabled=true
+ g.drawImage(src,0,0,w,h,sx,sy,sw,sh)
+ g.drawImage(src,0,0,b,h,0,sy,sx,sh);g.drawImage(src,w-b,0,b,h,sx+sw,sy,sx,sh)
+ g.drawImage(src,0,0,w,b,sx,0,sw,sy);g.drawImage(src,0,h-b,w,b,sx,sy+sh,sw,sy)
+ g.drawImage(src,0,0,b,b,0,0,sx,sy);g.drawImage(src,w-b,0,b,b,sx+sw,0,sx,sy);g.drawImage(src,0,h-b,b,b,0,sy+sh,sx,sy);g.drawImage(src,w-b,h-b,b,b,sx+sw,sy+sh,sx,sy)
+ const sm2=mk(sm.width/2,sm.height/2);sm2.getContext('2d').drawImage(sm,0,0,sm2.width,sm2.height) // one more halving = softer
+ const o=out.getContext('2d');o.imageSmoothingEnabled=true;o.imageSmoothingQuality='high'
+ o.drawImage(sm2,0,0,W,H)
+ // 2) the real data, untouched, inside the outline (no-data holes stay empty)
+ o.clearRect(x0,y0,iw,ih);o.drawImage(src,0,0,w,h,x0,y0,iw,ih)
+ // 3) fade the halo out: full inside the outline, zero ~1.2 km outside
+ o.globalCompositeOperation='destination-in';o.drawImage(haloMask,0,0,W,H);o.globalCompositeOperation='source-over'
+ return out}
 const feathered=new Map()
-// url -> promise of a blob: URL of the same image with soft edges (cached; data: URLs from live.js are already feathered)
+// url -> promise of a blob: URL of the image with its halo, drawn over EXT (cached). data: URLs from live.js already have it.
 function soft(url){
  if(/^data:/.test(url))return Promise.resolve(url)
  if(!feathered.has(url))feathered.set(url,new Promise(res=>{const im=new Image();im.crossOrigin='anonymous'
-  im.onload=()=>{try{const c=Object.assign(document.createElement('canvas'),{width:im.naturalWidth,height:im.naturalHeight})
-   c.getContext('2d').drawImage(im,0,0);cmFeather(c);c.toBlob(b=>res(b?URL.createObjectURL(b):url),'image/png')}catch(e){res(url)}}
+  im.onload=()=>{try{cmFeather(im).toBlob(b=>res(b?URL.createObjectURL(b):url),'image/png')}catch(e){res(url)}}
   im.onerror=()=>res(url);im.src=url}))
  return feathered.get(url)
 }
@@ -68,7 +89,7 @@ function fader(a,b,before,target){
  let front=a,tok=0
  return{get front(){return front},
   set(v){map.setPaintProperty(front,'raster-opacity',v)},
-  now(url){const t=++tok;soft(abs(url)).then(u=>{if(t===tok)map.getSource(front).updateImage({url:u,coordinates:CORNERS})})},
+  now(url){const t=++tok;soft(abs(url)).then(u=>{if(t===tok)map.getSource(front).updateImage({url:u,coordinates:EXT})})},
   go(url,then){const t=++tok;soft(abs(url)).then(u=>{if(t===tok)swap(u,then,t)})},
  }
  function swap(url,then,t){
@@ -78,7 +99,7 @@ function fader(a,b,before,target){
     const old=front;front=back;setTimeout(()=>{if(front!==old)map.setPaintProperty(old,'raster-opacity',0)},reduce?0:FADE)}
    const onData=e=>{if(e.sourceId===back&&e.isSourceLoaded){map.off('sourcedata',onData);show()}}
    map.on('sourcedata',onData);map.setPaintProperty(back,'raster-opacity',0)
-   map.getSource(back).updateImage({url,coordinates:CORNERS})
+   map.getSource(back).updateImage({url,coordinates:EXT})
    setTimeout(()=>{map.off('sourcedata',onData);show()},2500)} // fallback if the load event is missed
 }
 // ---- roads and water: vector tiles from OpenStreetMap (data/heat3d/roads, built by scripts/roads.py) ----
@@ -116,9 +137,9 @@ document.addEventListener('cm:theme',themeMap)
 const empty={type:'FeatureCollection',features:[]}
 map.on('load',()=>{
  map.addSource('base',{type:'image',url:abs('data/wide-cache/landsat-2025-truecolor.jpg'),coordinates:CORNERS})
- soft(abs('data/wide-cache/landsat-2025-truecolor.jpg')).then(u=>map.getSource('base').updateImage({url:u,coordinates:CORNERS}))
+ soft(abs('data/wide-cache/landsat-2025-truecolor.jpg')).then(u=>map.getSource('base').updateImage({url:u,coordinates:EXT}))
  const blank=(()=>{const c=document.createElement('canvas');c.width=c.height=1;return c.toDataURL()})() // filled with the soft-edged image by change()
- for(const id of ['g1','g2'])map.addSource(id,{type:'image',url:blank,coordinates:CORNERS})
+ for(const id of ['g1','g2'])map.addSource(id,{type:'image',url:blank,coordinates:EXT})
  const dem={type:'raster-dem',tiles:[abs('data/heat3d/terrain/')+'{z}/{x}/{y}.png'],tileSize:256,minzoom:10,maxzoom:13,encoding:'mapbox',bounds:[B.w-.03,B.s-.025,B.e+.03,B.n+.025]}
  map.addSource('dem',dem);map.addSource('shade',dem)
  map.addSource('roads',{type:'vector',tiles:[abs('data/heat3d/roads/')+'{z}/{x}/{y}.pbf'],minzoom:11,maxzoom:15,bounds:[98.9245,18.7396,99.0397,18.8255]})
@@ -248,13 +269,22 @@ function circle([lng,lat],r=150){
  const c=[];for(let i=0;i<=64;i++){const a=i/64*2*Math.PI;c.push([lng+r*Math.cos(a)/(111320*Math.cos(lat*Math.PI/180)),lat+r*Math.sin(a)/110574])}
  return {type:'Feature',geometry:{type:'Polygon',coordinates:[c]}}
 }
-const camera=o=>reduce?map.jumpTo(o):map.easeTo({...o,duration:900})
+// Every button that moves the map glides there (Chris, Dec 2026). Long moves (another area, a place far away) fly: zoom out a
+// little, travel, zoom in. Short ones ease. `essential` keeps MapLibre from turning the move into a jump when the device asks
+// for reduced motion; in that case the move is just shorter and straight (no fly-over).
+const inOut=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2
+function camera(o,{fly}={}){
+ if(reduce)return map.easeTo({...o,duration:600,easing:inOut,essential:true})
+ const far=fly??(o.center&&map.project(o.center).dist(map.project(map.getCenter()))>innerWidth*.6)
+ far?map.flyTo({...o,curve:1.25,duration:2200,minZoom:Math.min(12.4,o.zoom??14),essential:true})
+    :map.easeTo({...o,duration:1300,easing:inOut,essential:true})
+}
 function fit(animate=true){
  const i=$('area').selectedIndex
  const cam=map.cameraForBounds(areas[i],{padding:innerWidth<900?12:40,bearing:is3d?bearings[i]:0})
  if(!cam)return
  const o={...cam,zoom:cam.zoom+(i&&is3d?.35:0),bearing:is3d?bearings[i]:0,pitch:is3d?(i?58:50):0}
- animate?camera(o):map.jumpTo(o)
+ animate?camera(o,{fly:true}):map.jumpTo(o)
 }
 function detail(p,move=true){
  selected=p;show('detail');document.dispatchEvent(new Event('cm:open-panel'))
