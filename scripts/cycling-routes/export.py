@@ -21,13 +21,15 @@ def near_path(h,p,r=60):
     d=np.hypot((arr[:,0][:,None]-c[:,1][None,:])*math.cos(math.radians(18.8))*111320,(arr[:,1][:,None]-c[:,0][None,:])*110570)
     return d.min()<=r
 TOP=HOT[:20]
+# area keys used by the main map's area menu: old city, CMU, Chang Khlan
+AK={'old':'old','cmu':'cmu','east':'ck'}
 for i,h in enumerate(TOP): h['rank']=i+1
 popE=set();feats=[];rows=[]
 for k,r in POP.items():
     p=route(r['wps']);r['path']=p;popE|=edges(p);st=stats(p)
     hit=[h['rank'] for h in TOP if near_path(h,p)]
     rows.append((k,r['name'],st,hit))
-    feats.append(dict(type='Feature',properties=dict(id=k,kind='popular',name=r['name'],who=r['who'],**st,hotspots_hit=hit,sources=[dict(title=t,url=u) for t,u in r['src']]),
+    feats.append(dict(type='Feature',properties=dict(id=k,kind='popular',areas=r['areas'],name=r['name'],who=r['who'],**st,hotspots_hit=hit,sources=[dict(title=t,url=u) for t,u in r['src']]),
         geometry=dict(type='LineString',coordinates=[[round(x,6),round(y,6)] for x,y in p])))
 nrows=[]
 for k,v in NEED.items():
@@ -35,16 +37,16 @@ for k,v in NEED.items():
     ov=sum(G[tuple(e)[0]][tuple(e)[1]]['len'] for e in E&popE)/sum(G[tuple(e)[0]][tuple(e)[1]]['len'] for e in E)
     hit=[h['rank'] for h in TOP if near_path(h,p)]
     nrows.append((k,v['area'],st,round(100*ov),hit))
-    feats.append(dict(type='Feature',properties=dict(id='S-'+k,kind='suggested',name='เส้นทางเก็บข้อมูล: '+v['area'],**st,overlap_popular_pct=round(100*ov),hotspots_hit=hit,
+    feats.append(dict(type='Feature',properties=dict(id='S-'+k,kind='suggested',areas=[AK[k]],name='เส้นทางเก็บข้อมูล: '+v['area'],**st,overlap_popular_pct=round(100*ov),hotspots_hit=hit,
         stops=[dict(type='hot',road=h['road'],mean=h['mean'],max=h['max'],near=h['near'][0]) for h in v['hot']]+[dict(type='cool',road=c[3],mean=float(c[2]),near=LABEL.get(c[4][0],c[4][0])) for c in v['cool']]),
         geometry=dict(type='LineString',coordinates=[[round(x,6),round(y,6)] for x,y in p])))
 anyhit=set()
 for r in rows: anyhit|=set(r[3])
 for h in TOP:
-    feats.append(dict(type='Feature',properties=dict(kind='hotspot',rank=h['rank'],road=h['road'],mean=h['mean'],max=h['max'],ha=h['ha'],near=h['near'][0],near_m=h['near'][1],on_popular=h['rank'] in anyhit),geometry=dict(type='Point',coordinates=[round(h['lon'],6),round(h['lat'],6)])))
+    feats.append(dict(type='Feature',properties=dict(kind='hotspot',areas=[AK[a] for a,A in AREAS.items() if inbox(h,A['box'])],rank=h['rank'],road=h['road'],mean=h['mean'],max=h['max'],ha=h['ha'],near=h['near'][0],near_m=h['near'][1],on_popular=h['rank'] in anyhit),geometry=dict(type='Point',coordinates=[round(h['lon'],6),round(h['lat'],6)])))
 for k,v in NEED.items():
     for c in v['cool']:
-        feats.append(dict(type='Feature',properties=dict(kind='coolref',area=v['area'],road=c[3],mean=float(c[2]),near=LABEL.get(c[4][0],c[4][0])),geometry=dict(type='Point',coordinates=[round(c[1],6),round(c[0],6)])))
+        feats.append(dict(type='Feature',properties=dict(kind='coolref',areas=[AK[k]],area=v['area'],road=c[3],mean=float(c[2]),near=LABEL.get(c[4][0],c[4][0])),geometry=dict(type='Point',coordinates=[round(c[1],6),round(c[0],6)])))
 json.dump(dict(type='FeatureCollection',meta=dict(generated='2026-12-16',note='Popular routes are approximations drawn along OSM roads through the stops each source lists; suggested routes visit satellite hotspots (Landsat LST anomaly >= +3 C clusters) and cool reference points.'),features=feats),open(ROOT+'/data/routes/routes.geojson','w'),ensure_ascii=False)
 for r in rows: print(r)
 for r in nrows: print(r)
